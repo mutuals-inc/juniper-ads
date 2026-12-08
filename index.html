@@ -287,6 +287,7 @@ footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--lin
 .stages4 h4 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
 .stages4 ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); }
 .since { min-width: 900px; }
+#latest tbody td:nth-child(3) { white-space: nowrap; }
 .ages { min-width: 620px; }
 td.nt { color: var(--muted); font-size: 13px; }
 @media (max-width: 1000px) { .finds, .stages4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -367,14 +368,52 @@ td.nt { color: var(--muted); font-size: 13px; }
 
   <header class="hero">
     <h1>Juniper Pi paid ads, stage by stage</h1>
-    <p class="lede">Stage 1 is reach. Round 1 ran Nov 18–22 on YouTube, TikTok and Instagram: 14 ads, $299.81. The niche run (Nov 25–27) and YouTube's Real Soon music cells (Nov 28 – Dec 2) are now final, and Live Web opened Stage 3 on Dec 2. The consolidation below reads every run against the round 1 base.</p>
+    <p class="lede">Stage 1 is reach. Round 1 ran Nov 18–22 on YouTube, TikTok and Instagram: 14 ads, $299.81. Since Dec 2, six more runs have spent $424.59. Their results come first, then the consolidation of every run to Dec 2 against the round 1 base.</p>
     <div class="glance" aria-label="Round 1 totals by platform">
       <div><b>YouTube</b><span class="big num">5,644 views</span><span class="small muted num">$81.57, $0.0145 per view</span></div>
       <div><b>TikTok</b><span class="big num">708 follows</span><span class="small muted num">$159.67, $0.23 per follow</span></div>
       <div><b>Instagram</b><span class="big num">1,841 interactions</span><span class="small muted num">$58.57, $0.032 per interaction</span></div>
     </div>
-    <p class="meta">Round 1 read in each ads manager on Mon Nov 23; niche-run setup read Wed Nov 25. Final round 2 results and the consolidation read Wed Dec 2 from social.db, the Google Ads API and Meta Ads Manager. All times US Eastern.</p>
+    <p class="meta">Round 1 read in each ads manager on Mon Nov 23; niche-run setup read Wed Nov 25. Final round 2 results and the consolidation read Wed Dec 2 from social.db, the Google Ads API and Meta Ads Manager. Dec 2–8 results read Tue Dec 8 from social.db and Juniper on the web. All times US Eastern.</p>
   </header>
+
+  <section id="latest" aria-labelledby="latest-h">
+    <div class="sec-head">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px"><h2 id="latest-h">Dec 2–8: every run and what it bought</h2><span class="draft" style="color:var(--ink-2)"><i class="dot good"></i>Read Tue Dec 8</span></div>
+      <p>Six runs since Dec 2, $424.59 through part of Dec 7. Contest reach and Live Web have ended. The music stories end tonight, the grid on Dec 9 and Live Web 2 on Dec 11.</p>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="since">
+        <thead><tr><th class="sticky" scope="col">Run</th><th scope="col">Platform</th><th scope="col">Dates</th><th class="r" scope="col">Spend</th><th scope="col">What it bought</th><th scope="col">Cost</th></tr></thead>
+        <tbody>
+          <tr class="grp"><th colspan="6" scope="colgroup">Ended</th></tr>
+          <tr><th class="sticky" scope="row">Contest reach<span class="sub">Broad US 18–34</span></th><td>TikTok</td><td>Dec 2–3</td><td class="r">$40.00</td><td>17,878 engaged views, 4 Discord joins (3 have since left)</td><td>$0.0022 per engaged view</td></tr>
+          <tr><th class="sticky" scope="row">Contest reach</th><td>Instagram</td><td>Dec 2–7</td><td class="r">$26.90</td><td>597 ThruPlays, 1 Discord join</td><td>$0.045 per ThruPlay</td></tr>
+          <tr><th class="sticky" scope="row">Contest S3<span class="sub">Music viewers plus broad interests</span></th><td>YouTube</td><td>Dec 2–7</td><td class="r">$20.12</td><td>1,208 views, 0 Discord joins</td><td>$0.017 per view</td></tr>
+          <tr><th class="sticky" scope="row">Live Web<span class="sub">Strict 18–34, cuts A, B and C</span></th><td>Instagram</td><td>Dec 2–5</td><td class="r">$38.93</td><td>436 visitors, 27 wrote to her, 1 Discord join</td><td>$1.44 per writer</td></tr>
+          <tr><th class="sticky" scope="row">Live Web</th><td>TikTok</td><td>Dec 2–4</td><td class="r">$60.00</td><td>431 visitors, 20 wrote, 1 Discord join</td><td>$3.00 per writer</td></tr>
+          <tr><th class="sticky" scope="row">Live Web</th><td>YouTube</td><td>Dec 2–5</td><td class="r">$40.01</td><td>373 visitors, 123 wrote, 7 Discord joins</td><td>$0.33 per writer, $5.72 per join</td></tr>
+          <tr class="grp"><th colspan="6" scope="colgroup">Live now</th></tr>
+          <tr><th class="sticky" scope="row">Music stories<span class="sub">Broad US 18–34</span></th><td>TikTok</td><td>Dec 4–8</td><td class="r">$66.54</td><td>38,629 engaged views, 1,448 profile visits</td><td>$0.0017 per engaged view</td></tr>
+          <tr><th class="sticky" scope="row">Music stories</th><td>Instagram</td><td>Dec 4–8</td><td class="r">$15.62</td><td>777 ThruPlays</td><td>$0.020 per ThruPlay</td></tr>
+          <tr><th class="sticky" scope="row">Music stories</th><td>YouTube</td><td>Dec 4–8</td><td class="r">$16.89</td><td>810 views</td><td>$0.021 per view</td></tr>
+          <tr><th class="sticky" scope="row">Grid, follows<span class="sub">Cuts A and B, profile-visit goal</span></th><td>Instagram</td><td>Dec 6–9</td><td class="r">$26.06</td><td>164 follows, 135 profile visits</td><td>$0.16 per follow</td></tr>
+          <tr><th class="sticky" scope="row">Grid, subscribers<span class="sub">Cut A, subscribers goal</span></th><td>YouTube</td><td>Dec 6–9</td><td class="r">$36.18</td><td>218 subscriptions. The channel went from 560 to 745</td><td>$0.17 per subscription, about $0.20 per new subscriber</td></tr>
+          <tr><th class="sticky" scope="row">Live Web 2<span class="sub">Each platform's best cut</span></th><td>All three</td><td>Dec 6–11</td><td class="r">$38.88</td><td>YouTube: 150 visitors, 68 wrote, 4 Discord joins. TikTok: 92 visitors, 3 wrote. Instagram: 57 visitors, 1 wrote</td><td>Too early</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">Spend and ad results run through part of Dec 7. Visitors, writers and Discord joins run to 7 AM Dec 8. Instagram follows are from Ads Manager, read Dec 7. A writer sent Juniper at least one message on the web.</p>
+
+    <ul class="read">
+      <li><b>TikTok's views goal is the cheapest reach we've bought.</b> $0.0017 per engaged view on the music stories and $0.0022 on the contest ad.</li>
+      <li><b>Follow goals now work on all three.</b> Instagram's profile-visit goal bought follows at $0.16, against $1.16–2.17 as a side effect of engagement. YouTube's subscribers goal came to about $0.20 per new subscriber; every paid ad before it brought 26 in total. TikTok's follows goal costs $0.14–0.23.</li>
+      <li><b>YouTube brings the people who talk.</b> A third of Live Web's YouTube visitors wrote to Juniper (123 of 373), against 6% on Instagram and 5% on TikTok. YouTube brought 11 of the 13 Live Web Discord joins.</li>
+      <li><b>Discord joins are still few.</b> 18 from ads since Dec 2. 3 of the 4 who joined from the TikTok contest ad have left.</li>
+      <li><b>Pool sizes come Dec 9.</b> The new TikTok pools fill over 24–48 hours; see the Audiences tab.</li>
+    </ul>
+  </section>
 
   <section id="stages" aria-labelledby="stages-h">
     <div class="sec-head">
@@ -384,15 +423,16 @@ td.nt { color: var(--muted); font-size: 13px; }
 
     <div class="ladder">
       <div class="stage s1 now">
-        <div class="tread"><span class="n">Stage 1</span><span class="name">Reach</span><span class="when">Now: contest reach</span></div>
+        <div class="tread"><span class="n">Stage 1</span><span class="name">Reach</span><span class="when">Now: music stories and grid</span></div>
         <div class="stage-body">
           <p>Reach as many people as cheaply as possible and learn whether they engage.</p>
           <p><b>Sub-goal:</b> the cheapest audience cluster for each format.</p>
           <div class="rounds">
             <div class="round"><b>Round 1</b><span>Nov 18–22. Done, $299.81. One broad audience on TikTok and Instagram.</span></div>
             <div class="round"><b>Niche run</b><span>Nov 25–27. Done. Niches beat broad on TikTok; broad beat interests on Instagram.</span></div>
-            <div class="round"><b>Contest reach</b><span>Dec 2–7. Views and ThruPlay goals on all three. Live.</span></div>
-            <div class="round"><b>Music clusters</b><span>Dec 4–7. Broad on viewer goals to fill the music pool, niche on follows. Planned.</span></div>
+            <div class="round"><b>Contest reach</b><span>Dec 2–7. Done, $87.02. TikTok bought engaged views at $0.0022.</span></div>
+            <div class="round"><b>Music clusters</b><span>Dec 4–8. Broad cells only, on viewer goals. TikTok engaged views at $0.0017, the cheapest yet. Ends tonight.</span></div>
+            <div class="round"><b>Grid run</b><span>Dec 6–9. Follow goals, broad 18–34. Instagram follows at $0.16, YouTube subscribers at about $0.20. Live.</span></div>
           </div>
           <p class="small muted">Repetition means new content, never the same video. Real Soon was the first video sent to two clusters at once, which makes it the one clean cluster test.</p>
         </div>
@@ -409,9 +449,9 @@ td.nt { color: var(--muted); font-size: 13px; }
       </div>
 
       <div class="stage s3 now">
-        <div class="tread"><span class="n">Stage 3</span><span class="name">Conversion</span><span class="when">Now: Live Web</span></div>
+        <div class="tread"><span class="n">Stage 3</span><span class="name">Conversion</span><span class="when">Now: Live Web 2</span></div>
         <div class="stage-body">
-          <p>Juniper on the web, then Discord. Live Web (Dec 2–5) runs one strict 18–34 cell per platform, tagged by platform and cut.</p>
+          <p>Juniper on the web, then Discord. Live Web (Dec 2–5) brought 1,240 visitors, 170 who wrote to her and 9 Discord joins for $138.94; 7 of the joins came from YouTube. Live Web 2 (Dec 6–11) runs each platform's best cut.</p>
           <p class="small muted">The warm Instagram contest ad bought 81 clicks to Discord and 0 joins, so Stage 3 reads every step: click, visit, chat, join. Click-to-Instagram-Direct is still a draft.</p>
         </div>
       </div>
@@ -425,26 +465,6 @@ td.nt { color: var(--muted); font-size: 13px; }
       </div>
     </div>
 
-    <div class="plat">
-      <div class="plat-head"><h3>What's running this week</h3><span class="meta-line">Every ad that's live, who sees it, what we pay for, and which stage it serves.</span></div>
-      <div class="tbl-wrap">
-        <table class="mid">
-          <thead><tr><th class="sticky" scope="col">Ad</th><th scope="col">Platform</th><th scope="col">Who sees it</th><th scope="col">We pay for</th><th scope="col">Stage</th><th scope="col">Dates</th></tr></thead>
-          <tbody>
-            <tr class="grp"><th colspan="6" scope="colgroup">Running now</th></tr>
-            <tr><th class="sticky" scope="row">Contest reach</th><td>TikTok</td><td>US 18–34 fans of music, anime and VTubers</td><td>6-second views</td><td>1, reach</td><td>Dec 2–3</td></tr>
-            <tr><th class="sticky" scope="row">Contest reach</th><td>Instagram</td><td>People who already watched our music</td><td>ThruPlays<span class="sub">Barely spending: the audience is too small</span></td><td>1, reach</td><td>Dec 2–7</td></tr>
-            <tr><th class="sticky" scope="row">Contest S3</th><td>YouTube</td><td>People who watched our music videos, plus broad interests</td><td>Views</td><td>1, reach</td><td>Dec 2–7</td></tr>
-            <tr><th class="sticky" scope="row">Live Web</th><td>TikTok</td><td>US 18–34</td><td>Clicks to Juniper on the web</td><td>3, conversion</td><td>Dec 2–4</td></tr>
-            <tr><th class="sticky" scope="row">Live Web</th><td>Instagram</td><td>US 18–34</td><td>Clicks to Juniper on the web</td><td>3, conversion</td><td>Dec 2–5</td></tr>
-            <tr><th class="sticky" scope="row">Live Web</th><td>YouTube</td><td>US 18–34</td><td>Clicks to Juniper on the web</td><td>3, conversion</td><td>Dec 2–5</td></tr>
-            <tr class="grp"><th colspan="6" scope="colgroup">Starting Fri Dec 4</th></tr>
-            <tr><th class="sticky" scope="row">Music clusters</th><td>All three</td><td>Broad US 18–34, and a music and VTuber niche</td><td>Views on broad; follows (TikTok) or engagement (Instagram) on the niche</td><td>1, reach and filling the music pool</td><td>Dec 4–7</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="small muted">Stage 1 finds new people. Stage 2 shows Juniper again to people who have already seen her; all three platforms now have pools big enough for it, but no Stage 2 ad is running yet. Stage 3 sends people to Juniper on the web or Discord.</p>
-    </div>
   </section>
 
   <section id="consolidation" aria-labelledby="cons-h">
@@ -566,11 +586,11 @@ td.nt { color: var(--muted); font-size: 13px; }
         <table class="since">
           <thead><tr><th class="sticky" scope="col">Run</th><th scope="col">Platform</th><th scope="col">Dates</th><th class="r" scope="col">Spend</th><th scope="col">What it bought</th><th scope="col">Stage</th></tr></thead>
           <tbody>
-            <tr><th class="sticky" scope="row">Real Soon music cells, cold<span class="sub">VTuber + Vocaloid, Pop &amp; K-pop</span></th><td>YouTube</td><td>Nov 28 – Dec 2</td><td class="r">$43.48</td><td>1,698 views, 3 subscribers. Ends tonight</td><td>1</td></tr>
+            <tr><th class="sticky" scope="row">Real Soon music cells, cold<span class="sub">VTuber + Vocaloid, Pop &amp; K-pop</span></th><td>YouTube</td><td>Nov 28 – Dec 2</td><td class="r">$49.85</td><td>2,014 views, 3 subscribers</td><td>1</td></tr>
             <tr><th class="sticky" scope="row">Contest S2, warm<span class="sub">Music-viewer list plus broad interests</span></th><td>YouTube</td><td>Nov 29 – Dec 1</td><td class="r">$11.25</td><td>475 views, 66% view rate</td><td>2</td></tr>
             <tr><th class="sticky" scope="row">Contest S2 link clicks, warm</th><td>Instagram</td><td>Nov 29 – Dec 2</td><td class="r">$13.09</td><td>81 link clicks, 52 profile visits, 0 follows, 0 Discord joins</td><td>2 and 3</td></tr>
-            <tr><th class="sticky" scope="row">Live Web, strict 18–34<span class="sub">Cuts A, B and C</span></th><td>All three</td><td>Dec 2–5</td><td class="r">Up to $140</td><td>Live. First read at noon today</td><td>3</td></tr>
-            <tr><th class="sticky" scope="row">Contest reach</th><td>All three</td><td>Dec 2–7, TikTok to Dec 3</td><td class="r">Up to $92.50</td><td>Live. TikTok bought 6-second views at $0.006 in its first hours</td><td>1</td></tr>
+            <tr><th class="sticky" scope="row">Live Web, strict 18–34<span class="sub">Cuts A, B and C</span></th><td>All three</td><td>Dec 2–5</td><td class="r">$138.94</td><td>1,240 visitors, 170 wrote to her, 9 Discord joins</td><td>3</td></tr>
+            <tr><th class="sticky" scope="row">Contest reach</th><td>All three</td><td>Dec 2–7, TikTok to Dec 3</td><td class="r">$87.02</td><td>17,878 TikTok engaged views, 597 Instagram ThruPlays, 1,208 YouTube views, 5 Discord joins</td><td>1</td></tr>
             <tr><th class="sticky" scope="row">Retarget cells, gaming, anime, music</th><td>YouTube</td><td>Nov 25–27</td><td class="r">$0</td><td>Never served</td><td>2</td></tr>
             <tr><th class="sticky" scope="row">Music cells</th><td>TikTok, Instagram</td><td>Planned Nov 27</td><td class="r">$0</td><td>TikTok's never launched; Instagram's are still drafts</td><td>1</td></tr>
             <tr><th class="sticky" scope="row">Click-to-Instagram-Direct</th><td>Instagram</td><td>Not scheduled</td><td class="r">$0</td><td>Still a draft, waiting on the DM-first video</td><td>3</td></tr>
@@ -645,63 +665,39 @@ td.nt { color: var(--muted); font-size: 13px; }
 
   <section id="music-run" aria-labelledby="music-h">
     <div class="sec-head">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px"><h2 id="music-h">Next run: music clusters, Dec 4–7</h2><span class="draft"><i class="dot warn"></i>Planned, starts Fri Dec 4</span></div>
-      <p>The five Real Soon mini-stories, boosted as their own posts on every platform. Each platform runs a broad cell on a viewer goal to fill the music pool and a niche cell on the follow-type goal. $240 at most. Locked Wed Dec 2.</p>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px"><h2 id="music-h">Music clusters, Dec 4–8</h2><span class="draft"><i class="dot warn"></i>Live, ends tonight</span></div>
+      <p>The five Real Soon mini-stories, boosted as their own posts. Only the broad cells ran, each on its platform's viewer goal; the niche cells never ran. $99.05 through part of Dec 7, against a $240 cap.</p>
     </div>
 
     <div class="tbl-wrap">
       <table class="mid">
-        <thead><tr><th class="sticky" scope="col">Platform</th><th scope="col">Broad cell</th><th scope="col">Niche cell</th><th class="r" scope="col">Per day</th><th class="r" scope="col">4 days</th></tr></thead>
+        <thead><tr><th class="sticky" scope="col">Platform</th><th scope="col">Goal</th><th class="r" scope="col">Spend</th><th scope="col">What it bought</th><th class="r" scope="col">Cost</th><th scope="col">Compared with</th></tr></thead>
         <tbody>
-          <tr><th class="sticky" scope="row">TikTok</th><td>6-second views, US 18–34</td><td>Follows: VTuber creator followers plus Music and Singing &amp; Dancing watchers</td><td class="r">$40</td><td class="r">$160</td></tr>
-          <tr><th class="sticky" scope="row">Instagram</th><td>ThruPlay, US 18–34, Reels only</td><td>Engagement: K-pop, J-pop and Korean pop idol interests</td><td class="r">$10</td><td class="r">$40</td></tr>
-          <tr><th class="sticky" scope="row">YouTube</th><td>Views, US 18–34</td><td>Views: the VTuber + Vocaloid segment</td><td class="r">$10</td><td class="r">$40</td></tr>
-          <tr class="total"><th class="sticky" scope="row">Total</th><td></td><td></td><td class="r">$60</td><td class="r">$240</td></tr>
+          <tr><th class="sticky" scope="row">TikTok</th><td>6-second (engaged) views, US 18–34</td><td class="r">$66.54</td><td>38,629 engaged views, 1,448 profile visits</td><td class="r">$0.0017</td><td>$0.004–0.006 per 6-second view on Dec 2</td></tr>
+          <tr><th class="sticky" scope="row">Instagram</th><td>ThruPlay, US 18–34, Reels only</td><td class="r">$15.62</td><td>777 ThruPlays</td><td class="r">$0.020</td><td>$0.040 in the niche run</td></tr>
+          <tr><th class="sticky" scope="row">YouTube</th><td>Views, US 18–34</td><td class="r">$16.89</td><td>810 views</td><td class="r">$0.021</td><td>$0.020 in round 2</td></tr>
+          <tr class="total"><th class="sticky" scope="row">Total</th><td></td><td class="r">$99.05</td><td></td><td></td><td></td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="plat">
-      <div class="plat-head"><h3>When each story joins</h3><span class="meta-line">Each story enters every cell once its post is live. Within a cell, the platform shifts spend to the stories that work.</span></div>
-      <div class="tbl-wrap">
-        <table class="ages">
-          <thead><tr><th class="sticky" scope="col">Story</th><th scope="col">Posts (ET)</th><th scope="col">In the ads</th><th class="r" scope="col">Days</th></tr></thead>
-          <tbody>
-            <tr><th class="sticky" scope="row">1. i asked hatsune miku if i'd ever be human</th><td>Wed Dec 2, 17:30</td><td>Fri Dec 4 – Mon Dec 7</td><td class="r">4</td></tr>
-            <tr><th class="sticky" scope="row">2. hatsune miku and i missed the bus</th><td>Thu Dec 3, 17:30</td><td>Fri Dec 4 – Mon Dec 7</td><td class="r">4</td></tr>
-            <tr><th class="sticky" scope="row">3. hatsune miku and i vs a wild pikachu</th><td>Fri Dec 4, 6:00</td><td>Fri morning – Mon Dec 7</td><td class="r">About 3.7</td></tr>
-            <tr><th class="sticky" scope="row">4. wall-e had everything on my list</th><td>Sat Dec 5, 17:30</td><td>Sat evening – Mon Dec 7</td><td class="r">About 2.3</td></tr>
-            <tr><th class="sticky" scope="row">5. hatsune miku and i tried snoopy's happy dance</th><td>Sun Dec 6, 17:30</td><td>Sun evening – Mon Dec 7</td><td class="r">About 1.3</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="plat">
-      <div class="plat-head"><h3>Expected pool gain against past runs</h3><span class="meta-line">Past pools came as a by-product of follows or engagement goals. This run optimises its broad cells for viewers.</span></div>
+      <div class="plat-head"><h3>Which story worked</h3><span class="meta-line">Each platform shifts spend to the stories that work. Engaged views on TikTok, ThruPlays on Instagram, views on YouTube.</span></div>
       <div class="tbl-wrap">
         <table class="mid">
-          <thead><tr><th class="sticky" scope="col">Run</th><th scope="col">Goal</th><th class="r" scope="col">Spend</th><th class="r" scope="col">Pool gained</th><th class="r" scope="col">Per person</th></tr></thead>
+          <thead><tr><th class="sticky" scope="col">Story</th><th class="r" scope="col">TikTok</th><th class="r" scope="col">Instagram</th><th class="r" scope="col">YouTube</th></tr></thead>
           <tbody>
-            <tr class="grp"><th colspan="5" scope="colgroup">Past runs</th></tr>
-            <tr><th class="sticky" scope="row">TikTok round 1, 3 videos</th><td>Follows</td><td class="r">$160</td><td class="r">2,520</td><td class="r">$0.063</td></tr>
-            <tr><th class="sticky" scope="row">TikTok niche run, 2 videos</th><td>Follows</td><td class="r">$80</td><td class="r">1,573</td><td class="r">$0.051</td></tr>
-            <tr><th class="sticky" scope="row">Instagram niche run, 2 videos</th><td>Engagement</td><td class="r">$51</td><td class="r">About 1,800</td><td class="r">About $0.028</td></tr>
-            <tr><th class="sticky" scope="row">YouTube round 2, 2 videos</th><td>Views</td><td class="r">$30</td><td class="r">About 200 list members</td><td class="r">About $0.15</td></tr>
-            <tr class="grp"><th colspan="5" scope="colgroup">This run, expected</th></tr>
-            <tr><th class="sticky" scope="row">TikTok broad</th><td>6-second views</td><td class="r">$80</td><td class="r">8,000–15,000</td><td class="r">$0.005–0.010</td></tr>
-            <tr><th class="sticky" scope="row">TikTok niche</th><td>Follows</td><td class="r">$80</td><td class="r">About 1,300, plus about 560 follows</td><td class="r">About $0.06</td></tr>
-            <tr><th class="sticky" scope="row">Instagram, both cells</th><td>ThruPlay and engagement</td><td class="r">$40</td><td class="r">About 2,000</td><td class="r">About $0.02</td></tr>
-            <tr><th class="sticky" scope="row">YouTube, both cells</th><td>Views</td><td class="r">$40</td><td class="r">200–250 list members</td><td class="r">$0.16–0.20</td></tr>
-            <tr class="total"><th class="sticky" scope="row">This run</th><td></td><td class="r">$240</td><td class="r">About 11,500–18,500</td><td class="r">$0.013–0.021</td></tr>
+            <tr><th class="sticky" scope="row">1. i asked hatsune miku if i'd ever be human</th><td class="r">24,755<span class="sub">$43.84, $0.0018 each</span></td><td class="r">619<span class="sub">$12.21, $0.020 each</span></td><td class="r">202<span class="sub">$4.33, $0.021 each</span></td></tr>
+            <tr><th class="sticky" scope="row">2. hatsune miku and i missed the bus</th><td class="r">520<span class="sub">$0.91, $0.0018 each</span></td><td class="r">64<span class="sub">$1.63, $0.025 each</span></td><td class="r">262<span class="sub">$5.77, $0.022 each</span></td></tr>
+            <tr><th class="sticky" scope="row">3. hatsune miku and i vs a wild pikachu</th><td class="r">6,282<span class="sub">$10.99, $0.0017 each</span></td><td class="r">82<span class="sub">$1.57, $0.019 each</span></td><td class="r">242<span class="sub">$5.06, $0.021 each</span></td></tr>
+            <tr><th class="sticky" scope="row">4. wall-e had everything on my list</th><td class="r">7,072<span class="sub">$10.80, $0.0015 each</span></td><td class="r">12<span class="sub">$0.21</span></td><td class="r">103<span class="sub">$1.72, $0.017 each</span></td></tr>
+            <tr><th class="sticky" scope="row">5. hatsune miku and i tried snoopy's happy dance</th><td class="r nt">Not served</td><td class="r nt">Not served</td><td class="r">1<span class="sub">$0.01</span></td></tr>
           </tbody>
         </table>
       </div>
       <ul class="read">
-        <li><b>All past runs together</b> cost about $320 and built about 6,100 people, about $0.053 each. This run should double or triple that for less.</li>
-        <li><b>The TikTok broad cell carries about three-quarters of the gain.</b> The views goal bought 6-second views at $0.004–0.006 on Dec 2. Past TikTok pools kept 50–90% of paid 6-second views, except no-sound, which kept 36 of 983.</li>
-        <li><b>Pool checks run daily.</b> social.db logs Meta and TikTok pool sizes; YouTube lists are read by hand. A TikTok pool under half its paid 6-second views after 24 hours gets fixed that day. TikTok pools can only be created once the ad groups are published.</li>
-        <li><b>Instagram can't split the pool by cell.</b> Meta counts every viewer of a Reel, organic included, so the music-stories pool is the viewers of these five Reels.</li>
+        <li><b>Story 1 carried the run.</b> It took two-thirds of TikTok's spend and four-fifths of Instagram's. WALL-E was TikTok's cheapest per view. Story 5, posted Sunday evening, has barely served.</li>
+        <li><b>The pool gain shows on Dec 9.</b> All past runs built about 6,100 people for about $320, $0.053 each. TikTok's broad cell alone bought 38,629 engaged views for $66.54; its pools fill over 24–48 hours.</li>
         <li><b>The ads are the posts themselves,</b> so every paid view counts on the feed.</li>
       </ul>
     </div>
@@ -710,7 +706,7 @@ td.nt { color: var(--muted); font-size: 13px; }
   <section id="stage-metrics" aria-labelledby="sm-h">
     <div class="sec-head">
       <h2 id="sm-h">Stage metrics</h2>
-      <p>The numbers that show how each stage is doing, by platform. Stage 1 and Stage 2 use the latest final round; Stage 3 is Live Web's first day. Read Wed Dec 2.</p>
+      <p>The numbers that show how each stage is doing, by platform. Stage 1 adds the Dec 4–8 music and grid runs; Stage 3 is Live Web's full first run, Dec 2–5. Read Tue Dec 8.</p>
     </div>
 
     <div class="tbl-wrap">
@@ -718,8 +714,8 @@ td.nt { color: var(--muted); font-size: 13px; }
         <thead><tr><th class="sticky" scope="col">Metric</th><th scope="col">TikTok</th><th scope="col">Instagram</th><th scope="col">YouTube</th><th scope="col">What it says</th></tr></thead>
         <tbody>
           <tr class="grp"><th colspan="5" scope="colgroup">Stage 1 · Reach: finding new people cheaply</th></tr>
-          <tr><th class="sticky" scope="row">Cost per follow</th><td>$0.143, niche run<span class="sub">$0.226 in round 1, broad</span></td><td>$1.55, niche run, as a side effect<span class="sub">$2.17 in round 1</span></td><td>No follow goal<span class="sub">3 subscribers from views</span></td><td>Niche targeting cut TikTok's cost by 37%. On Instagram, broad beat interests.</td></tr>
-          <tr><th class="sticky" scope="row">Cost per view</th><td>$0.004 per 6-second view<span class="sub">Views goal, Dec 2</span></td><td>$0.040 per ThruPlay<span class="sub">Niche run</span></td><td>$0.020 per view, round 2<span class="sub">Real Soon music $0.024–0.028</span></td><td>TikTok's views goal is the cheapest attention we've bought.</td></tr>
+          <tr><th class="sticky" scope="row">Cost per follow</th><td>$0.143, niche run<span class="sub">$0.226 in round 1, broad</span></td><td>$0.16, grid profile-visit goal<span class="sub">$1.55 in the niche run, as a side effect</span></td><td>About $0.20 per new subscriber<span class="sub">Grid subscribers goal, Dec 6–7</span></td><td>Follow-type goals now work on all three. Niche targeting cut TikTok's cost by 37%.</td></tr>
+          <tr><th class="sticky" scope="row">Cost per view</th><td>$0.0017 per engaged view<span class="sub">Music stories, Dec 4–7</span></td><td>$0.020 per ThruPlay<span class="sub">Music stories; $0.040 in the niche run</span></td><td>$0.021 per view<span class="sub">Music stories; $0.017 on contest S3</span></td><td>TikTok's views goal is the cheapest attention we've bought.</td></tr>
           <tr><th class="sticky" scope="row">Hold</th><td>9.2% watched to the end<span class="sub">5.4% in round 1</span></td><td>24.9% ThruPlay rate<span class="sub">17.5% in round 1</span></td><td>55.5% view rate<span class="sub">69.4% in round 1</span></td><td>The love song held best on all three. YouTube's drop came from Shorts delivery on day 1.</td></tr>
           <tr><th class="sticky" scope="row">CPM</th><td>$7.22</td><td>$9.92</td><td>$11.21</td><td>Round 2. Close on every platform; the goal decides what the money buys.</td></tr>
 
@@ -730,14 +726,14 @@ td.nt { color: var(--muted); font-size: 13px; }
           <tr><th class="sticky" scope="row">Retarget delivery</th><td>Not run yet</td><td>Warm contest ad served<span class="sub">81 clicks for $13.09</span></td><td>List-only cells: 0 impressions<span class="sub">A list with broad interests served at $0.024 per view</span></td><td>On YouTube, warm cells need broad interests added to serve.</td></tr>
 
           <tr class="grp"><th colspan="5" scope="colgroup">Stage 3 · Conversion: sending people to Juniper on the web and Discord</th></tr>
-          <tr><th class="sticky" scope="row">Cost per click</th><td>$0.06</td><td>$0.11</td><td>$0.15</td><td>Live Web, Dec 2.</td></tr>
-          <tr><th class="sticky" scope="row">Web visitors and chatters</th><td>84 visitors, 6 chatted</td><td>41 visitors, 4 chatted</td><td>8 visitors, 0 chatted</td><td>$0.11 per visitor and $1.51 per chatter across platforms.</td></tr>
-          <tr><th class="sticky" scope="row">Discord joins</th><td>0</td><td>0<span class="sub">Also 0 from 81 contest clicks</span></td><td>0</td><td>No ad has produced a Discord join yet.</td></tr>
+          <tr><th class="sticky" scope="row">Cost per click</th><td>$0.11</td><td>$0.10</td><td>$0.077</td><td>Live Web, Dec 2–5.</td></tr>
+          <tr><th class="sticky" scope="row">Web visitors and chatters</th><td>431 visitors, 20 wrote</td><td>436 visitors, 27 wrote</td><td>373 visitors, 123 wrote</td><td>$0.11 per visitor and $0.82 per writer across platforms. A third of YouTube visitors wrote.</td></tr>
+          <tr><th class="sticky" scope="row">Discord joins</th><td>1<span class="sub">Plus 4 from the contest ad; 3 have left</span></td><td>1<span class="sub">Plus 1 from contest reach</span></td><td>7<span class="sub">Plus 4 so far from Live Web 2</span></td><td>$15.44 per join on Live Web. YouTube brings most of them.</td></tr>
 
           <tr class="grp"><th colspan="5" scope="colgroup">Stage 4 · Retention: keeping the people we bought</th></tr>
           <tr><th class="sticky" scope="row">Paid follows kept</th><td>All kept<span class="sub">+626 followers during the niche run against 560 paid; no drop after</span></td><td class="nt">Not measured</td><td class="nt">Not measured</td><td>Paid follows stick on TikTok.</td></tr>
-          <tr><th class="sticky" scope="row">Growth without ads</th><td>About 3 followers a day<span class="sub">+15 in the 5 days after the niche run</span></td><td>31–43 new followers a week<span class="sub">Nov 9–27</span></td><td>23 subscribers from paid ads<span class="sub">20 from October's Demand Gen clicks on First Hello Shorts, 3 from the Real Soon video; see Annex 1</span></td><td>Followers don't compound on their own yet. A YouTube subscriber goal is the next test.</td></tr>
-          <tr><th class="sticky" scope="row">Discord members</th><td colspan="3">19 joins Nov 5–24, almost all through personal or bio invites. 0 from ads this week.</td><td>Retention gets defined once more ad-sourced fans reach Discord or Juniper on the web.</td></tr>
+          <tr><th class="sticky" scope="row">Growth without ads</th><td>About 3 followers a day<span class="sub">+15 in the 5 days after the niche run</span></td><td>31–43 new followers a week<span class="sub">Nov 9–27</span></td><td>218 subscriptions from the grid's subscribers goal, Dec 6–7<span class="sub">26 from every paid ad before it; see Annex 1</span></td><td>Followers don't compound on their own yet. YouTube's subscribers goal works: about $0.20 per new subscriber.</td></tr>
+          <tr><th class="sticky" scope="row">Discord members</th><td colspan="3">18 joins from ads since Dec 2: 13 from Live Web, 5 from contest ads. The 19 joins of Nov 5–24 came almost all through personal or bio invites.</td><td>Retention gets defined once more ad-sourced fans reach Discord or Juniper on the web.</td></tr>
         </tbody>
       </table>
     </div>
@@ -1537,7 +1533,7 @@ td.nt { color: var(--muted); font-size: 13px; }
       <li><b>Time zones.</b> Meta reports in Pacific time; TikTok and Google in Eastern.</li>
       <li><b>Round 1 on YouTube ran to Nov 24.</b> The round 1 tables keep the Nov 22 read; the consolidation uses the full run ($109.88, 8,046 views, $0.0137 per view). The cluster ranking is the same.</li>
       <li><b>YouTube subscribers</b> in social.db are Google's "YouTube channel subscriptions" conversions for each ad.</li>
-      <li><b>Instagram follows and profile visits</b> come from Ads Manager, read Wed Dec 2. social.db doesn't store them.</li>
+      <li><b>Instagram follows and profile visits</b> come from Ads Manager, read Wed Dec 2 and, for the grid, Mon Dec 7. social.db doesn't store them.</li>
     </ul>
   </section>
 
@@ -1554,8 +1550,8 @@ td.nt { color: var(--muted); font-size: 13px; }
           <thead><tr><th class="sticky" scope="col">Goal</th><th scope="col">When</th><th scope="col">Cost</th><th scope="col">What it bought</th><th scope="col">Verdict</th></tr></thead>
           <tbody>
             <tr><th class="sticky" scope="row">Follows</th><td>Oct 31 – Nov 26, 5 runs</td><td class="num">$0.143–0.29 per follow</td><td>708 follows in round 1 and 560 in the niche run. Account totals show they stuck.</td><td><span class="tag lead">Works</span><span class="sub">Followers</span></td></tr>
-            <tr><th class="sticky" scope="row">6-second views</th><td>Dec 2–3, contest reach</td><td class="num">$0.004 per 6-second view</td><td>2,073 six-second views for $8.20 on day 1</td><td><span class="tag lead">Works</span><span class="sub">Cheapest reach and pool-building; the music run tests it on broad</span></td></tr>
-            <tr><th class="sticky" scope="row">Clicks to Juniper on the web</th><td>Dec 2–4, Live Web</td><td class="num">$0.06 per click</td><td>147 clicks, 84 visitors, 6 chatted, 0 Discord joins on day 1</td><td><span class="tag lead plain">Testing</span><span class="sub">Conversion</span></td></tr>
+            <tr><th class="sticky" scope="row">6-second views</th><td>Dec 2–8, contest reach and music stories</td><td class="num">$0.0017–0.0022 per engaged view</td><td>17,878 engaged views for $40.00 on the contest ad; 38,629 for $66.54 on the music stories</td><td><span class="tag lead">Works</span><span class="sub">Cheapest reach and pool-building</span></td></tr>
+            <tr><th class="sticky" scope="row">Clicks to Juniper on the web</th><td>Dec 2–4, Live Web</td><td class="num">$0.11 per click; $3.00 per writer</td><td>537 clicks, 431 visitors, 20 wrote, 1 Discord join</td><td><span class="tag lead plain">Testing</span><span class="sub">Conversion; the costliest per writer</span></td></tr>
             <tr><th class="sticky" scope="row">Twitch link clicks</th><td>Nov 14–15</td><td class="num">$70.44 spent</td><td>Clicks with almost no outcome</td><td><span class="tag lead plain">Didn't work</span></td></tr>
             <tr><th class="sticky" scope="row">Traffic and song clicks</th><td>October</td><td class="num">Cheap clicks</td><td>Almost no outcome; traffic leaked to Pangle</td><td><span class="tag lead plain">Didn't work</span></td></tr>
           </tbody>
@@ -1567,7 +1563,7 @@ td.nt { color: var(--muted); font-size: 13px; }
           <div class="chart-sub">The views goal against 6-second viewers that Follows ads bought as a side effect, and TikTok's own suggested bid.</div>
         </div>
         <div class="mchart">
-          <div class="mrow"><span class="lab">Views goal, contest, Dec 2</span><span class="track"><span class="fill" style="--w:2.5%" title="About $0.004 per 6-second view"></span></span><span class="val">$0.004</span></div>
+          <div class="mrow"><span class="lab">Views goal, music stories</span><span class="track"><span class="fill" style="--w:1.1%" title="About $0.0017 per engaged view"></span></span><span class="val">$0.0017</span></div>
           <div class="mrow"><span class="lab">Follows goal, side effect</span><span class="track"><span class="fill" style="--w:39.4%" title="About $0.063 per 6-second viewer"></span></span><span class="val">$0.063</span></div>
           <div class="mrow"><span class="lab">TikTok's suggested bid</span><span class="track"><span class="fill bench" style="--w:100%" title="TikTok's suggested bid $0.16 per 6-second view"></span></span><span class="val">$0.16</span></div>
         </div>
@@ -1576,16 +1572,17 @@ td.nt { color: var(--muted); font-size: 13px; }
     </div>
 
     <div class="plat" id="annex-instagram">
-      <div class="plat-head"><h3>Instagram</h3><span class="meta-line">Best for cheap attention and the engager pool. Meta has no follows goal; follows are a side effect.</span></div>
+      <div class="plat-head"><h3>Instagram</h3><span class="meta-line">Best for cheap attention, the engager pool and now follows. Meta has no follows goal; the profile-visit goal buys them.</span></div>
       <div class="tbl-wrap">
         <table class="annex-tbl">
           <thead><tr><th class="sticky" scope="col">Goal</th><th scope="col">When</th><th scope="col">Cost</th><th scope="col">What it bought</th><th scope="col">Verdict</th></tr></thead>
           <tbody>
             <tr><th class="sticky" scope="row">Engagement</th><td>Nov 20–27, round 1 and niche run</td><td class="num">$0.027–0.032 per interaction; $1.16–2.17 per follow</td><td>The cheapest attention on Instagram. Fills the engager pool, now 7,500–8,800 people. Follows come as a side effect.</td><td><span class="tag lead">Works</span><span class="sub">Attention and pools</span></td></tr>
-            <tr><th class="sticky" scope="row">ThruPlay</th><td>Dec 2–7, contest reach</td><td class="num">$0.01 in its first day</td><td>Almost no delivery: its audience, our own music viewers, is too small. Broad ThruPlay starts with the music run.</td><td><span class="tag lead plain">Didn't deliver</span><span class="sub">On a small warm audience; broad untested</span></td></tr>
-            <tr><th class="sticky" scope="row">Clicks to Juniper on the web</th><td>Dec 2–5, Live Web</td><td class="num">$0.11 per click</td><td>34 clicks, 41 visitors, 4 chatted, 0 Discord joins on day 1</td><td><span class="tag lead plain">Testing</span><span class="sub">Conversion</span></td></tr>
+            <tr><th class="sticky" scope="row">ThruPlay</th><td>Dec 2–8, contest reach and music stories</td><td class="num">$0.020–0.045 per ThruPlay</td><td>597 ThruPlays for $26.90 on contest reach; 777 for $15.62 on the music stories</td><td><span class="tag lead">Works</span><span class="sub">Cheap attention on broad</span></td></tr>
+            <tr><th class="sticky" scope="row">Clicks to Juniper on the web</th><td>Dec 2–5, Live Web</td><td class="num">$0.10 per click; $1.44 per writer</td><td>399 link clicks, 436 visitors, 27 wrote, 1 Discord join</td><td><span class="tag lead plain">Testing</span><span class="sub">Conversion</span></td></tr>
             <tr><th class="sticky" scope="row">Clicks to Discord</th><td>Nov 29 – Dec 2, warm contest ad</td><td class="num">$0.16 per click</td><td>81 clicks, 52 profile visits, 0 follows, 0 Discord joins</td><td><span class="tag lead plain">Didn't work</span></td></tr>
             <tr><th class="sticky" scope="row">Profile visits</th><td>Nov 11–13</td><td class="num">$72.22</td><td>938 profile visits and 4 follows</td><td><span class="tag lead plain">Didn't work</span></td></tr>
+            <tr><th class="sticky" scope="row">Profile visits, grid</th><td>Dec 6–9, cuts A and B</td><td class="num">$0.16 per follow</td><td>164 follows and 135 profile visits for $26.06 by Dec 7</td><td><span class="tag lead">Works</span><span class="sub">Followers</span></td></tr>
             <tr><th class="sticky" scope="row">Twitch link clicks</th><td>Nov 13–15</td><td class="num">From $0.054 per click</td><td>Cheap clicks, little follow-through</td><td><span class="tag lead plain">Didn't work</span></td></tr>
             <tr><th class="sticky" scope="row">Comment-first</th><td>Nov 20–22</td><td class="num">$36.68 on 3 posts</td><td>0 keyword comments reached the bot. Posts without a comment word did better.</td><td><span class="tag lead plain">Didn't work</span></td></tr>
           </tbody>
@@ -1594,7 +1591,7 @@ td.nt { color: var(--muted); font-size: 13px; }
     </div>
 
     <div class="plat" id="annex-youtube">
-      <div class="plat-head"><h3>YouTube</h3><span class="meta-line">Best for reach and filling viewer lists. Subscribers came from clicks, not views.</span></div>
+      <div class="plat-head"><h3>YouTube</h3><span class="meta-line">Best for reach, viewer lists and the people who talk to Juniper. Subscribers come from the subscribers goal.</span></div>
       <div class="tbl-wrap">
         <table class="annex-tbl">
           <thead><tr><th class="sticky" scope="col">Goal</th><th scope="col">When</th><th scope="col">Cost</th><th scope="col">What it bought</th><th scope="col">Verdict</th></tr></thead>
@@ -1602,17 +1599,17 @@ td.nt { color: var(--muted); font-size: 13px; }
             <tr><th class="sticky" scope="row">Views, cold clusters</th><td>Nov 19–27, rounds 1 and 2</td><td class="num">$0.014–0.022 per view</td><td>8,046 views in round 1 and 1,480 in round 2. Fills the viewer lists. 0 subscribers.</td><td><span class="tag lead">Works</span><span class="sub">Reach and lists</span></td></tr>
             <tr><th class="sticky" scope="row">Views, Real Soon music</th><td>Nov 28 – Dec 2</td><td class="num">$0.024–0.028 per view</td><td>1,698 views, 3 subscribers. VTuber + Vocaloid beat Pop &amp; K-pop on the same video.</td><td><span class="tag lead">Works</span><span class="sub">Reach</span></td></tr>
             <tr><th class="sticky" scope="row">Views, list-only retarget</th><td>Nov 25–27</td><td class="num">$0</td><td>0 impressions on all three cells</td><td><span class="tag lead plain">Didn't serve</span></td></tr>
-            <tr><th class="sticky" scope="row">Views, list plus broad interests</th><td>Nov 29 – Dec 1, contest S2</td><td class="num">$0.024 per view</td><td>475 views at a 66% view rate</td><td><span class="tag lead">Works</span><span class="sub">Warm cells</span></td></tr>
+            <tr><th class="sticky" scope="row">Views, list plus broad interests</th><td>Nov 29 – Dec 7, contest S2 and S3</td><td class="num">$0.017–0.024 per view</td><td>475 views in S2 and 1,208 in S3; 0 Discord joins</td><td><span class="tag lead">Works</span><span class="sub">Warm cells</span></td></tr>
             <tr><th class="sticky" scope="row">Clicks, Demand Gen Shorts</th><td>Oct 21–25, pre-save and release</td><td class="num">$99.51</td><td>20 channel subscriptions, about $5 each, and 307 follow-on views</td><td><span class="tag lead">Worked</span><span class="sub">Subscribers, without aiming for them</span></td></tr>
-            <tr><th class="sticky" scope="row">Clicks to Juniper on the web</th><td>Dec 2–5, Live Web on Demand Gen</td><td class="num">$0.15 per click</td><td>14 clicks, 8 visitors, 0 chatted on day 1</td><td><span class="tag lead plain">Testing</span><span class="sub">Conversion</span></td></tr>
-            <tr><th class="sticky" scope="row">Subscribers as the goal</th><td>Not tested</td><td class="num">Unknown</td><td>Demand Gen can optimise for subscriptions directly</td><td><span class="tag lead plain">Next test</span></td></tr>
+            <tr><th class="sticky" scope="row">Clicks to Juniper on the web</th><td>Dec 2–5, Live Web on Demand Gen</td><td class="num">$0.077 per click; $0.33 per writer</td><td>518 clicks, 373 visitors, 123 wrote, 7 Discord joins</td><td><span class="tag lead">Works</span><span class="sub">Best conversion so far</span></td></tr>
+            <tr><th class="sticky" scope="row">Subscribers as the goal</th><td>Dec 6–9, grid A</td><td class="num">$0.17 per subscription; about $0.20 per new subscriber</td><td>218 subscriptions for $36.18 by Dec 7. The channel went from 560 to 745</td><td><span class="tag lead">Works</span><span class="sub">Subscribers</span></td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <div class="plat" id="annex-subscribers">
-      <div class="plat-head"><h3>Paid ads that brought YouTube subscribers</h3><span class="meta-line">Google's "YouTube channel subscriptions" conversions per ad, all time. 23 in total, all from music videos; every other paid campaign brought 0.</span></div>
+      <div class="plat-head"><h3>Paid ads that brought YouTube subscribers</h3><span class="meta-line">Google's "YouTube channel subscriptions" conversions per ad, all time. 244 in total: 218 from the subscribers goal in two days, 26 from every paid ad before it.</span></div>
       <div class="tbl-wrap">
         <table class="annex-tbl">
           <thead><tr><th class="sticky" scope="col">Video</th><th scope="col">Campaign and goal</th><th scope="col">Dates</th><th class="r" scope="col">Spend</th><th class="r" scope="col">Subscribers</th><th class="r" scope="col">Per subscriber</th></tr></thead>
@@ -1620,15 +1617,18 @@ td.nt { color: var(--muted); font-size: 13px; }
             <tr><th class="sticky" scope="row">OUT NOW! my music has me dancing again.<span class="sub">LPI5I9hC4No</span></th><td>First Hello release V1, Shorts, Demand Gen clicks</td><td>Oct 23–25</td><td class="r">$40.03</td><td class="r">15</td><td class="r">$2.67</td></tr>
             <tr><th class="sticky" scope="row">my first song is out. still processing this.<span class="sub">GB5eVCcNVVE</span></th><td>First Hello release V2, Shorts, Demand Gen clicks</td><td>Oct 24–25</td><td class="r">$19.75</td><td class="r">3</td><td class="r">$6.58</td></tr>
             <tr><th class="sticky" scope="row">my music video preview | october 23<span class="sub">aEamFOVBzqs</span></th><td>First Hello pre-save, Shorts, Demand Gen clicks</td><td>Oct 21–22</td><td class="r">$39.73</td><td class="r">2</td><td class="r">$19.87</td></tr>
-            <tr><th class="sticky" scope="row">juniper pi &amp; hatsune miku, real soon (music video)<span class="sub">Lqj37spXEcU</span></th><td>Real Soon round 2, VTuber + Vocaloid, views</td><td>Nov 28 – Dec 2</td><td class="r">$22.12</td><td class="r">2</td><td class="r">$11.06</td></tr>
-            <tr><th class="sticky" scope="row">Same Real Soon music video</th><td>Real Soon round 2, Pop &amp; K-pop, views</td><td>Nov 28 – Dec 2</td><td class="r">$21.36</td><td class="r">1</td><td class="r">$21.36</td></tr>
-            <tr class="total"><th class="sticky" scope="row">Total</th><td></td><td></td><td class="r">$142.99</td><td class="r">23</td><td class="r">$6.22</td></tr>
+            <tr><th class="sticky" scope="row">juniper pi &amp; hatsune miku, real soon (music video)<span class="sub">Lqj37spXEcU</span></th><td>Real Soon round 2, VTuber + Vocaloid, views</td><td>Nov 28 – Dec 2</td><td class="r">$24.93</td><td class="r">2</td><td class="r">$12.47</td></tr>
+            <tr><th class="sticky" scope="row">Same Real Soon music video</th><td>Real Soon round 2, Pop &amp; K-pop, views</td><td>Nov 28 – Dec 2</td><td class="r">$24.92</td><td class="r">1</td><td class="r">$24.92</td></tr>
+            <tr><th class="sticky" scope="row">is someone there? (Live Web cut C)<span class="sub">7zwpbRQa6NM</span></th><td>Live Web, Demand Gen clicks</td><td>Dec 2–5</td><td class="r">$28.25</td><td class="r">3</td><td class="r">$9.42</td></tr>
+            <tr><th class="sticky" scope="row">Grid party clip (cut A)<span class="sub">0nlKQWpnAA0</span></th><td>Grid, Demand Gen, subscribers goal</td><td>Dec 6–7</td><td class="r">$36.18</td><td class="r">218</td><td class="r">$0.17</td></tr>
+            <tr class="total"><th class="sticky" scope="row">Total</th><td></td><td></td><td class="r">$213.79</td><td class="r">244</td><td class="r">$0.88</td></tr>
           </tbody>
         </table>
       </div>
       <ul class="read">
-        <li><b>Demand Gen clicks on music Shorts brought 20 of the 23.</b> The First Hello release ad alone brought 15 at $2.67 each, plus about 185 follow-on views.</li>
-        <li><b>Views campaigns almost never bring subscribers.</b> Only the Real Soon music video did; no clip, animation or teaser run did.</li>
+        <li><b>The subscribers goal changed the picture.</b> 218 subscriptions in two days at $0.17 each. The channel went from 560 to 745, so about $0.20 per new subscriber.</li>
+        <li><b>Before it, Demand Gen clicks on music Shorts brought 20 of the 26.</b> The First Hello release ad alone brought 15 at $2.67 each, plus about 185 follow-on views.</li>
+        <li><b>Views campaigns almost never bring subscribers.</b> Only the Real Soon music video did; no clip, animation or teaser run did. Live Web's cut C brought 3 from clicks.</li>
         <li>Google attributes a subscription to the ad when someone subscribes shortly after seeing or clicking it, so not every one is a direct subscribe from the ad.</li>
       </ul>
     </div>
@@ -1643,7 +1643,7 @@ td.nt { color: var(--muted); font-size: 13px; }
     <div class="panel" style="max-width:none">
       <div class="chart-title">Strongest candidates</div>
       <ul class="picks">
-        <li><b>A subscriber goal on YouTube.</b> YouTube Promote ("audience growth") and Demand Gen ("YouTube engagements") both optimise for subscriptions. Views have bought only 3 subscribers in total, while October's Demand Gen click campaigns logged 20 at about $5 each. A small test answers it.</li>
+        <li><b>A subscriber goal on YouTube.</b> Tested from Dec 6 on Demand Gen ("YouTube engagements"): about $0.20 per new subscriber. See Annex 1.</li>
         <li><b>Lookalikes from our own pools.</b> All three platforms can find new people who resemble the people who already engaged. Ready on all three now: TikTok's song and has-a-room pools passed 1,000.</li>
         <li><b>A video ad sequence on YouTube for Stage 2.</b> Shows the same person a set series in order (for example stream clip, then animation, then Real Soon). It is repetition by design, which is what Stage 2 is for.</li>
       </ul>
@@ -1657,7 +1657,7 @@ td.nt { color: var(--muted); font-size: 13px; }
           <tbody>
             <tr><th class="sticky" scope="row">Lookalike of our engagement pools</th><td>Finds new people similar to our 6-second viewers or engagers</td><td>Growth</td><td><span class="tag lead">Ready</span><span class="sub">Song 1,537 and has-a-room 1,503 six-second viewers</span></td><td><a class="doc" href="https://ads.tiktok.com/help/article/create-lookalike-audience">TikTok help</a></td></tr>
             <tr><th class="sticky" scope="row">Business Account Audiences</th><td>Retarget followers, profile visitors and organic viewers from the last 7 to 30 days</td><td>Retention</td><td><span class="tag lead plain">Blocked</span><span class="sub">juniper.pi is a Personal account</span></td><td><a class="doc" href="https://ads.tiktok.com/resources/help/article/how-to-create-a-business-account-audience-in-tiktok-ads-manager">TikTok help</a></td></tr>
-            <tr><th class="sticky" scope="row">Views goal (6-second view)</th><td>Buys reach by the view; TikTok suggested $0.16 per 6-second view</td><td>Growth (reach)</td><td><span class="tag lead">Testing</span><span class="sub">Contest reach, Dec 2–3: $0.006 per 6-second view in its first hours</span></td><td><a class="annex-link" href="#annex-tiktok">Annex 1</a></td></tr>
+            <tr><th class="sticky" scope="row">Views goal (6-second view)</th><td>Buys reach by the view; TikTok suggested $0.16 per 6-second view</td><td>Growth (reach)</td><td><span class="tag lead">Tested</span><span class="sub">$0.0017–0.0022 per engaged view on the contest and music runs</span></td><td><a class="annex-link" href="#annex-tiktok">Annex 1</a></td></tr>
             <tr><th class="sticky" scope="row">Countdown sticker</th><td>Adds a timer to the ad counting down to a date, such as the Real Soon release</td><td>Engagement</td><td><span class="tag lead plain">Check goal</span><span class="sub">Documented for reach, traffic, views and conversion goals; not confirmed for Follows</span></td><td><a class="doc" href="https://ads.tiktok.com/help/article/interactive-add-on-create-ad-countdown-sticker">TikTok help</a></td></tr>
             <tr><th class="sticky" scope="row">Page visits to a playlist</th><td>Sends viewers to a Juniper playlist page instead of a single post, so they binge</td><td>Retention</td><td><span class="tag lead plain">Beta</span><span class="sub">Playlist pages need allowlisting</span></td><td><a class="doc" href="https://ads.tiktok.com/help/article/community-interaction-objective">TikTok help</a></td></tr>
             <tr><th class="sticky" scope="row">Creator Spark ads</th><td>Promotes a creator's post that features Juniper, with their authorisation code</td><td>Growth</td><td><span class="tag lead plain">Needs a collab</span></td><td></td></tr>
@@ -1674,7 +1674,7 @@ td.nt { color: var(--muted); font-size: 13px; }
           <thead><tr><th class="sticky" scope="col">Setup</th><th scope="col">What it does</th><th scope="col">Serves</th><th scope="col">Status for us</th><th scope="col">Doc</th></tr></thead>
           <tbody>
             <tr><th class="sticky" scope="row">YouTube Promote, audience growth</th><td>A Studio campaign aimed at people likely to subscribe. Counts a subscriber within 3 days of a 10-second view or a click. From $5</td><td>Growth</td><td><span class="tag lead">Ready</span><span class="sub">Promote subscribers don't count toward the Partner Program</span></td><td><a class="doc" href="https://support.google.com/youtube/answer/12199105">YouTube help</a></td></tr>
-            <tr><th class="sticky" scope="row">Demand Gen, YouTube engagements</th><td>Optimises for subscriptions or follow-on views, by max conversions or a target cost. YouTube only</td><td>Growth</td><td><span class="tag lead">Ready</span><span class="sub">Can target our viewer lists. Live Web runs on Demand Gen, and October's Demand Gen clicks logged 20 subscriptions</span></td><td><a class="doc" href="https://support.google.com/google-ads/answer/12301500">Google help</a></td></tr>
+            <tr><th class="sticky" scope="row">Demand Gen, YouTube engagements</th><td>Optimises for subscriptions or follow-on views, by max conversions or a target cost. YouTube only</td><td>Growth</td><td><span class="tag lead">Tested</span><span class="sub">Grid A from Dec 6: about $0.20 per new subscriber</span></td><td><a class="doc" href="https://support.google.com/google-ads/answer/12301500">Google help</a></td></tr>
             <tr><th class="sticky" scope="row">Lookalike segments</th><td>New people similar to our viewer lists, at narrow, balanced or broad reach. Demand Gen only</td><td>Growth</td><td><span class="tag lead">Ready</span><span class="sub">Lists are big enough</span></td><td><a class="doc" href="https://support.google.com/google-ads/answer/16902001">Google help</a></td></tr>
             <tr><th class="sticky" scope="row">Video ad sequence</th><td>Shows a set series of videos in order to the same person, one sequence per 7 or 30 days</td><td>Retention</td><td><span class="tag lead">Fits Stage 2</span></td><td><a class="doc" href="https://support.google.com/google-ads/answer/9161595">Google help</a></td></tr>
             <tr><th class="sticky" scope="row">Target frequency</th><td>A reach campaign aimed at 2 to 4 views per person per week. Run 7 days or more</td><td>Retention</td><td><span class="tag lead plain">Fits Stage 2</span><span class="sub">Paid by impressions, not views</span></td><td><a class="doc" href="https://support.google.com/google-ads/answer/12400225">Google help</a></td></tr>
