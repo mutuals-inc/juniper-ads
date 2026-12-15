@@ -738,6 +738,8 @@ const tipRow = (color, label, val, hollow) =>
   `<div class="tip-row"><span style="width:9px;height:9px;border-radius:${hollow ? "50%" : "2px"};${hollow ? "border:1.5px solid " + color : "background:" + color};flex:none"></span>${esc(label)}<b>${val}</b></div>`;
 
 /* ---------------- charts (SVG strings; one y axis each) */
+/* Shade period i in every chart of the group (an output card's two charts share one). */
+function linkHover(group, i) { group.querySelectorAll(".chart .hit").forEach(h => h.classList.toggle("on", +h.dataset.i === i)); }
 function stackChart(el, cfg) {
   const W = Math.max(320, el.clientWidth || 640), H = cfg.h || 260, m = Object.assign({ t: 22, r: 8, b: 26, l: 48 }, cfg.m);
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
@@ -773,8 +775,8 @@ function stackChart(el, cfg) {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.aria)}">${g}</svg>`;
   el.querySelectorAll(".hit").forEach(h => {
     const i = +h.dataset.i;
-    h.addEventListener("mousemove", e => showTip(e, cfg.tip(P[i], i, tot[i])));
-    h.addEventListener("mouseleave", hideTip);
+    h.addEventListener("mousemove", e => { showTip(e, cfg.tip(P[i], i, tot[i])); linkHover(cfg.group || el, i); });
+    h.addEventListener("mouseleave", () => { hideTip(); linkHover(cfg.group || el, -1); });
   });
 }
 function lineChart(el, cfg) {
@@ -832,8 +834,8 @@ function lineChart(el, cfg) {
   if (cfg.onScale) cfg.onScale(log);
   el.querySelectorAll(".hit").forEach(h => {
     const i = +h.dataset.i;
-    h.addEventListener("mousemove", e => showTip(e, cfg.tip(P[i], i)));
-    h.addEventListener("mouseleave", hideTip);
+    h.addEventListener("mousemove", e => { showTip(e, cfg.tip(P[i], i)); linkHover(cfg.group || el, i); });
+    h.addEventListener("mouseleave", () => { hideTip(); linkHover(cfg.group || el, -1); });
   });
 }
 
@@ -976,12 +978,12 @@ function renderSpend() {
       plats.map(pl => { const a = get(p, pl.k); if (!a || (!a.s && !a.n)) return tipRow(pl.color, pl.n, "not running"); const th = isThinPoint(o, a.n, a.s);
         return tipRow(pl.color, pl.n, `${int(a.n)} · ${money(a.s, 0)} · ${a.n > 0 ? cpr(a.s / a.n * o.per) + "/" + (o.per === 1000 ? "1k" : o.unit) : "no results"}${th ? " · thin" : ""}`, th); }).join("") + `</div>`;
     stackChart(card.querySelector('[data-k="res"]'), {
-      period: S.period, periods: P, series: plats, totals: true, h: 220, m: PAIR_M, aria: o.n + " per " + S.period,
+      period: S.period, periods: P, series: plats, totals: true, h: 220, m: PAIR_M, group: card, aria: o.n + " per " + S.period,
       val: (p, k) => (get(p, k) || {}).n || 0, fmtAxis: v => o.per === 1000 ? (v >= 1000 ? int(v / 1000) + "k" : int(v)) : int(v),
       fmtTot: v => o.per === 1000 ? (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + "k" : int(v)) : int(v), tip: p => tipFor(p)
     });
     lineChart(card.querySelector('[data-k="cost"]'), {
-      period: S.period, periods: P, series: plats, h: 220, m: PAIR_M, aria: "Cost per " + o.unit + " per " + S.period,
+      period: S.period, periods: P, series: plats, h: 220, m: PAIR_M, group: card, aria: "Cost per " + o.unit + " per " + S.period,
       pt: (p, k) => { const a = get(p, k); if (!a || !(a.n > 0) || !(a.s > 0)) return null; return { y: a.s / a.n * o.per, thin: isThinPoint(o, a.n, a.s) }; },
       fmtAxis: v => cpr(v), tip: p => tipFor(p),
       onScale: log => { card.querySelector(".scale-note").textContent = log ? " · log scale" : ""; }
