@@ -666,11 +666,14 @@ details.tv[open] summary { margin-bottom: 8px; }
 .ovsl input[type=range] { width: 100%; accent-color: var(--accent); }
 .ovticks { display: flex; justify-content: space-between; padding-left: 54px; font-size: 11.5px; color: var(--text-3); }
 @media (max-width: 899px) { #ov .ovrange { grid-template-columns: minmax(0, 1fr); } }
-.ovgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; }
-.ovspend, .ovres { display: grid; gap: 12px; }
-.ovres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ovgrid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.ovspend, .ovcol { display: grid; gap: 12px; }
 .tile.spend { background: var(--hover); }
-@media (max-width: 899px) { .ovgrid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 899px) { .ovgrid { grid-auto-flow: row; } }
+.legend i.hatch { background: repeating-linear-gradient(45deg, var(--text-3) 0 2px, transparent 2px 5px); border: 1px solid var(--border-strong); }
+.extnote { font-size: 12.5px; line-height: 1.5; color: var(--text-2, var(--text)); background: color-mix(in srgb, var(--warn) 9%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); border-radius: 9px; padding: 9px 12px; margin-bottom: 12px; }
+.extnote b { font-weight: 600; }
+.extnote.ok { background: var(--hover); border-color: var(--border); color: var(--text-3); }
 
 </style>
 </head>
@@ -822,9 +825,9 @@ function stackChart(el, cfg) {
   const P = cfg.periods, n = P.length;
   const tot = P.map(p => cfg.series.reduce((t, s) => t + (cfg.val(p, s.k) || 0), 0));
   const wk = cfg.whisker ? P.map(p => cfg.whisker(p)) : null;
-  const max = Math.max(1, ...tot, ...(wk ? wk.map(w => w[1]) : [])), step = niceStep(max, 4), top = Math.ceil(max / step) * step;
+  const band = iw / n, bw = Math.max(6, Math.min(44, band * 0.62)), showTot = cfg.totals && band >= 38;
+  const max = Math.max(1, ...tot, ...(wk ? wk.map(w => w[1]) : [])) * (showTot ? 1.1 : 1), step = niceStep(max, 4), top = Math.ceil(max / step) * step;
   const y = v => m.t + ih - (v / top) * ih;
-  const band = iw / n, bw = Math.max(6, Math.min(44, band * 0.62));
   let g = "";
   for (let v = 0; v <= top + 1e-9; v += step) {
     g += `<line class="${v === 0 ? "base" : "gl"}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`;
@@ -851,10 +854,10 @@ function stackChart(el, cfg) {
       const [lo, hi] = wk[i]; labTop = Math.max(tot[i], hi);
       g += `<line x1="${cx}" x2="${cx}" y1="${y(lo)}" y2="${y(hi)}" stroke="var(--text-3)" stroke-width="1.5"/><line x1="${cx - 5}" x2="${cx + 5}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--text-3)" stroke-width="1.5"/><line x1="${cx - 5}" x2="${cx + 5}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--text-3)" stroke-width="1.5"/>`;
     }
-    if (cfg.totals && tot[i] > 0 && (band >= 40 || i % Math.ceil(40 / band) === 0)) g += `<text class="tot" x="${cx}" y="${y(labTop) - 6}" text-anchor="middle">${cfg.fmtTot(tot[i])}</text>`;
+    if (showTot && tot[i] > 0) g += `<text class="tot" x="${cx}" y="${y(labTop) - 6}" text-anchor="middle">${cfg.fmtTot(tot[i])}</text>`;
     g += `<rect class="hit" data-i="${i}" x="${m.l + band * i}" y="${m.t - 16}" width="${band}" height="${ih + 16}"/>`;
   });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.aria)}">${g}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.aria)}">${cfg.defs ? "<defs>" + cfg.defs + "</defs>" : ""}${g}</svg>`;
   el.querySelectorAll(".hit").forEach(h => {
     const i = +h.dataset.i;
     h.addEventListener("mousemove", e => { showTip(e, cfg.tip(P[i], i, tot[i])); linkHover(cfg.group || el, i); });
@@ -1195,19 +1198,31 @@ const PL = {
 function psave() { ["cats", "per", "weeks", "lwOut", "cv", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw", "ovA", "ovZ"].forEach(k => store.set("plan." + k, PL[k])); }
 
 /* One day of one line, in one case (best | mid | worst). dayIn = days since the creative started. */
-function lineDay(l, dayIn, c) {
-  const f = FMT[l.f]; if (!f) return null;
+/* Tested ground: a budget no higher than the most a format has run at, within the first OBS days.
+   Our longest runs of one format lasted about 2 weeks. Results beyond that are extrapolated. */
+const OBS = 14;
+function dayCalc(f, daily, dayIn, c) {
   const K = { best: PL.K * 0.6, mid: PL.K, worst: PL.K * 1.6 }[c];
   const F = { best: PL.F / 3, mid: PL.F, worst: Math.min(1, PL.F * 2.3) }[c];
-  const scale = l.daily > f.max ? 1 + K * Math.log2(l.daily / f.max) : 1;
+  const S = { best: 0.015, mid: 0.04, worst: 0.08 }[c]; /* audience saturation: cost rise per week running */
+  const scale = daily > f.max ? 1 + K * Math.log2(daily / f.max) : 1;
+  const sat = 1 + S * (dayIn / 7) * Math.sqrt(Math.max(1, daily / f.max));
   const age = PL.R > 0 ? dayIn % PL.R : dayIn;
-  const unit = f.cost[c] * scale * Math.pow(1 + F, age / 7);
-  const o = { s: l.daily, fo: 0, vi: 0, ch: 0, re: 0, jo: 0 };
-  if (f.cat === "follow") o.fo = l.daily / unit;
+  const unit = f.cost[c] * scale * sat * Math.pow(1 + F, age / 7);
+  const o = { fo: 0, vi: 0, ch: 0, re: 0, jo: 0 };
+  if (f.cat === "follow") o.fo = daily / unit;
   else {
     const i = { worst: 0, mid: 1, best: 2 }[c], lift = c === "mid" ? PL.L : (c === "best" ? PL.L * 1.15 : Math.max(0, PL.L * 0.85));
-    o.vi = l.daily / unit; o.ch = o.vi * Math.min(1, f.rate.ch[i] * lift); o.re = o.vi * f.rate.re[i] * lift; o.jo = o.vi * f.rate.jo[i] * lift;
+    o.vi = daily / unit; o.ch = o.vi * Math.min(1, f.rate.ch[i] * lift); o.re = o.vi * f.rate.re[i] * lift; o.jo = o.vi * f.rate.jo[i] * lift;
   }
+  return o;
+}
+/* One day of one line, in one case. o.x holds the part of each result that is extrapolated. */
+function lineDay(l, dayIn, c) {
+  const f = FMT[l.f]; if (!f) return null;
+  const o = dayCalc(f, l.daily, dayIn, c), base = dayIn < OBS ? dayCalc(f, Math.min(l.daily, f.max), dayIn, c) : null;
+  o.s = l.daily; o.x = {};
+  POUTS.forEach(po => { o.x[po.k] = base ? Math.max(0, o[po.k] - base[po.k]) : o[po.k]; });
   return o;
 }
 /* Periods from PLAN_START over the horizon: weeks, or calendar months (first and last may be partial). */
@@ -1226,8 +1241,8 @@ function bucketsFor(per, days) {
 }
 function runPlan(src, per, days) {
   const { B, idx } = bucketsFor(per || PL.per, days), N = idx.length, cases = ["worst", "mid", "best"];
-  const W = B.map(() => ({ s: 0, byP: {}, c: { worst: {}, mid: {}, best: {} } }));
-  const lines = src.map(l => ({ l, s: 0, c: { worst: {}, mid: {}, best: {} } }));
+  const W = B.map(() => ({ s: 0, byP: {}, byPx: {}, c: { worst: {}, mid: {}, best: {} }, x: { worst: {}, mid: {}, best: {} } }));
+  const lines = src.map(l => ({ l, s: 0, c: { worst: {}, mid: {}, best: {} }, x: { worst: {}, mid: {}, best: {} } }));
   lines.forEach(L => {
     const l = L.l; if (!l.on || !FMT[l.f] || !(l.daily > 0) || !(l.days > 0)) return;
     for (let d = 0; d < Math.min(l.days, N); d++) {
@@ -1237,7 +1252,9 @@ function runPlan(src, per, days) {
         POUTS.forEach(po => {
           W[w].c[c][po.k] = (W[w].c[c][po.k] || 0) + o[po.k];
           L.c[c][po.k] = (L.c[c][po.k] || 0) + o[po.k];
-          if (c === "mid") { const key = po.k + "|" + p; W[w].byP[key] = (W[w].byP[key] || 0) + o[po.k]; }
+          W[w].x[c][po.k] = (W[w].x[c][po.k] || 0) + o.x[po.k];
+          L.x[c][po.k] = (L.x[c][po.k] || 0) + o.x[po.k];
+          if (c === "mid") { const key = po.k + "|" + p; W[w].byP[key] = (W[w].byP[key] || 0) + o[po.k] - o.x[po.k]; W[w].byPx[key] = (W[w].byPx[key] || 0) + o.x[po.k]; }
         });
       });
       W[w].s += l.daily; L.s += l.daily;
@@ -1280,8 +1297,8 @@ function goalLines(g, B) {
   return Object.entries(a).filter(([, d]) => d > 0).map(([f, d]) => ({ on: true, f, daily: d, days }));
 }
 function goalTotal(g, B, o) {
-  const R = runPlan(goalLines(g, B), "week", PL[GOALS[g].wk] * 7), t = { worst: 0, mid: 0, best: 0, s: 0 };
-  R.W.forEach(w => { t.s += w.s; ["worst", "mid", "best"].forEach(c => { t[c] += w.c[c][o] || 0; }); });
+  const R = runPlan(goalLines(g, B), "week", PL[GOALS[g].wk] * 7), t = { worst: 0, mid: 0, best: 0, s: 0, x: 0 };
+  R.W.forEach(w => { t.s += w.s; t.x += w.x.mid[o] || 0; ["worst", "mid", "best"].forEach(c => { t[c] += w.c[c][o] || 0; }); });
   return t;
 }
 const testedMax = g => Object.keys(alloc(g, 0)).reduce((t, k) => t + FMT[k].max, 0);
@@ -1302,22 +1319,31 @@ function goalSection(g) {
       <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${esc(C.n)} weeks running"><b>${runTxt(wk)}</b><small>${wk} week${wk > 1 ? "s" : ""}, ${wk * 7} days</small></div>
     </div>
     <div class="gsplit">${B > 0 && split ? "Goes to: " + split : `<span class="card-sub">${picked.length ? "No budget set." : "Pick at least one platform."}</span>`}</div>
+    ${extNote(g, a, wk, now, o)}
     <div class="gsum">
       <div class="gbud"><span>Spend while it runs</span><div class="pair"><b>${money(B * 7, 0)}<i>a week</i></b><b>${money(B * 30.4, 0)}<i>a month</i></b></div><small>${money(now.s, 0)} in total, ${runTxt(inH)}</small></div>
-      <div><span>${esc(LW_OUTS.concat([["fo", "Follows"]]).find(x => x[0] === o)[1])} over ${inH} week${inH > 1 ? "s" : ""}</span><b>${fmtN(now.mid)}</b><small>${fmtN(now.worst)} to ${fmtN(now.best)}${avg ? " · " + cpr(avg) + " each" : ""}</small></div>
+      <div><span>${esc(LW_OUTS.concat([["fo", "Follows"]]).find(x => x[0] === o)[1])} over ${inH} week${inH > 1 ? "s" : ""}</span><b>${fmtN(now.mid)}</b><small>${fmtN(now.worst)} to ${fmtN(now.best)}${avg ? " · " + cpr(avg) + " each" : ""}${now.mid > 0 ? `<br>${fmtN(now.mid - now.x)} within tested ground, ${Math.round(now.x / now.mid * 100)}% extrapolated` : ""}</small></div>
       <div><span>Another $10 a day adds</span><b>${dN > 0 ? "+" + fmtN(dN) : "–"}</b><small>${dN > 0 ? cpr(dS / dN) + " each for the extra" + (dS / dN > 1.15 * avg ? ", dearer than the average" : "") : ""}</small></div>
     </div>
-    <div class="legend">${PLATS.filter(p => picked.includes(p.k)).map(p => `<span><i style="background:${p.color}"></i>${p.n}</span>`).join("")}<span><i class="ln" style="background:var(--text-3)"></i>worst to best</span></div>
+    <div class="legend">${PLATS.filter(p => picked.includes(p.k)).map(p => `<span><i style="background:${p.color}"></i>${p.n}</span>`).join("")}<span><i class="hatch"></i>extrapolated</span><span><i class="ln" style="background:var(--text-3)"></i>worst to best · within tested ground</span></div>
     <div class="out-grid"><div><div class="pane-title">${esc(cap(UNIT[o]))} per ${PL.per} <span class="muted">· spending ${PL.per === "week" ? money(B * 7, 0) + " a week" : money(B * 30.4, 0) + " a month"}</span></div><div class="chart" id="gw-${g}"></div></div>
       <div><div class="pane-title">${esc(cap(UNIT[o]))}, running total</div><div class="chart" id="gc-${g}"></div></div></div>
     <details class="tv" data-curve="${g}" ${PL.cv[g] ? "open" : ""}><summary>What more budget buys</summary>
       <div class="pane-title" style="margin-top:10px">${esc(cap(UNIT[o]))} over ${inH} weeks at each daily budget. The flattening is the diminishing return.</div><div class="chart" id="cv-${g}"></div></details>
-    <details class="tv"><summary>Show as a table</summary><div class="tablewrap"><table class="table"><thead><tr><th>Period</th><th class="num">Spend</th>${outsTbl.map(k => `<th class="num">${esc(cap(UNIT[k]))}</th>`).join("")}</tr></thead><tbody>
-      ${R.W.map((w, i) => `<tr><td>${esc(R.B[i].long)}</td><td class="num">${money(w.s, 0)}</td>${outsTbl.map(k => `<td class="num">${fmtN(w.c.mid[k] || 0)}<small>${rangeTxt(w.c, k)}</small></td>`).join("")}</tr>`).join("")}
+    <details class="tv"><summary>Show as a table</summary><div class="tablewrap"><table class="table"><thead><tr><th>Period</th><th class="num">Spend</th>${outsTbl.map(k => `<th class="num">${esc(cap(UNIT[k]))}</th>`).join("")}<th class="num">Extrapolated</th></tr></thead><tbody>
+      ${R.W.map((w, i) => `<tr><td>${esc(R.B[i].long)}</td><td class="num">${money(w.s, 0)}</td>${outsTbl.map(k => `<td class="num">${fmtN(w.c.mid[k] || 0)}<small>${rangeTxt(w.c, k)}</small></td>`).join("")}<td class="num">${(w.c.mid[o] || 0) > 0 ? Math.round((w.x.mid[o] || 0) / w.c.mid[o] * 100) + "%" : "–"}</td></tr>`).join("")}
     </tbody></table></div></details>
   </section>`;
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function extNote(g, a, wk, now, o) {
+  if (!(now.mid > 0)) return "";
+  const over = Object.entries(a).filter(([k, d]) => d > FMT[k].max).map(([k, d]) => `${PLAT[FMT[k].p].n} at ${money(d, 0)} a day is ${(d / FMT[k].max).toFixed(1)}× the most we've run there (${money(FMT[k].max, 0)})`);
+  const long = wk * 7 > OBS ? `we've never kept one format running longer than about 2 weeks, so ${wk > 3 ? "weeks 3 to " + wk : "week 3"} lean on assumptions (fatigue, new videos every 2 weeks, audiences wearing out)` : "";
+  const pct = Math.round(now.x / now.mid * 100);
+  if (!over.length && !long) return `<div class="extnote ok">All of this is inside what we've tested: budgets at or below past runs, and no longer than 2 weeks.</div>`;
+  return `<div class="extnote"><b>${pct}% of these ${UNIT[o]} are extrapolated</b> (hatched). ${cap([over.join("; "), long].filter(Boolean).join(". "))}. Read the hatched part and the dashed line as a guess, and the solid part as what our past ads support.</div>`;
+}
 const budTxt = B => money(B * 7, 0) + " a week · " + money(B * 30.4, 0) + " a month";
 const runTxt = wk => shortDate(PLAN_START) + " to " + shortDate(md(wk * 7 - 1));
 
@@ -1329,29 +1355,36 @@ function ovTiles(A, Z) {
   const add = (run, k, c) => run ? run.W.slice(A, Z + 1).reduce((t, w) => t + (k === "s" ? w.s : (w.c[c][k] || 0)), 0) : 0;
   const fo = OVD.fo, lw = OVD.lw, sF = add(fo, "s"), sL = add(lw, "s"), sp = sF + sL, days = Z - A + 1;
   const outs = POUTS.filter(o => o.k === "fo" ? fo : lw);
-  const tile = o => { const run = o.k === "fo" ? fo : lw, sOf = o.k === "fo" ? sF : sL, m = add(run, o.k, "mid");
-    return `<div class="tile"><div class="tile-label">${o.n}</div><div class="tile-value"><span class="num">${fmtN(m)}</span></div><div class="tile-sub">${fmtN(add(run, o.k, "worst"))} to ${fmtN(add(run, o.k, "best"))}${m > 0 ? " · " + cpr(sOf / m) + " each" : ""}</div></div>`; };
+  const xs = (run, k) => run ? run.W.slice(A, Z + 1).reduce((t, w) => t + (w.x.mid[k] || 0), 0) : 0;
+  const tile = o => { const run = o.k === "fo" ? fo : lw, sOf = o.k === "fo" ? sF : sL, m = add(run, o.k, "mid"), x = xs(run, o.k);
+    return `<div class="tile"><div class="tile-label">${o.n}</div><div class="tile-value"><span class="num">${fmtN(m)}</span></div><div class="tile-sub">${fmtN(add(run, o.k, "worst"))} to ${fmtN(add(run, o.k, "best"))}${m > 0 ? " · " + cpr(sOf / m) + " each" : ""}${m > 0 ? `<br><span class="${x / m > 0.5 ? "warnline" : ""}">${Math.round(x / m * 100)}% extrapolated</span>` : ""}</div></div>`; };
   const both = fo && lw, splitTxt = f => both ? `Follow goal ${money(sF * f, 0)} · Live Web ${money(sL * f, 0)}` : "";
   const sTile = (lab, v, sub) => `<div class="tile spend"><div class="tile-label">${lab}</div><div class="tile-value"><span class="num">${money(v, 0)}</span></div><div class="tile-sub">${sub}</div></div>`;
   return `<div class="ovspend">` +
     sTile("Spend, total", sp, both ? splitTxt(1) : days + " days") +
-    sTile("Spend per week", sp / days * 7, splitTxt(7 / days) || "Average over these dates") +
     sTile("Spend per month", sp / days * 30.4, splitTxt(30.4 / days) || "Average over these dates") +
-    `</div><div class="ovres">` + outs.map(tile).join("") + `</div>`;
+    sTile("Spend per week", sp / days * 7, splitTxt(7 / days) || "Average over these dates") +
+    `</div>` + [outs.filter(o => o.k === "fo"), outs.filter(o => o.k !== "fo")].filter(c => c.length).map(c => `<div class="ovcol">${c.map(tile).join("")}</div>`).join("");
 }
 function drawGoal(g) {
   const G = GOALS[g], o = outOf(g), R = runPlan(goalLines(g), PL.per, PL[G.wk] * 7), W = R.W, BK = R.B, P = W.map((_, i) => i);
   const plats = PLATS.filter(p => PL[G.pk].includes(p.k)), card = $("#gw-" + g).closest(".card"), u = UNIT[o];
+  const hid = k => "hx-" + g + "-" + k;
+  const defs = plats.map(p => `<pattern id="${hid(p.k)}" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect width="5" height="5" fill="${p.color}" opacity="0.28"/><rect width="2" height="5" fill="${p.color}"/></pattern>`).join("");
+  const series = plats.map(p => ({ k: p.k, n: p.n, color: p.color })).concat(plats.map(p => ({ k: "x" + p.k, n: p.n + " (extrapolated)", color: `url(#${hid(p.k)})` })));
+  const share = i => (W[i].c.mid[o] || 0) > 0 ? (W[i].x.mid[o] || 0) / W[i].c.mid[o] : 0;
   stackChart($("#gw-" + g), {
-    period: "plan", periods: P, series: plats, totals: true, h: 230, m: PAIR_M, group: card, aria: u + " per " + PL.per,
-    val: (i, k) => W[i].byP[o + "|" + k] || 0, whisker: i => [W[i].c.worst[o] || 0, W[i].c.best[o] || 0],
+    period: "plan", periods: P, series, totals: true, h: 230, m: PAIR_M, group: card, aria: u + " per " + PL.per, defs,
+    val: (i, k) => k[0] === "x" ? (W[i].byPx[o + "|" + k.slice(1)] || 0) : (W[i].byP[o + "|" + k] || 0), whisker: i => [W[i].c.worst[o] || 0, W[i].c.best[o] || 0],
     fmtAxis: v => fmtN(v), fmtTot: v => fmtN(v), label: i => BK[i].label,
-    tip: i => `<div class="tip-chart"><div class="tip-title">${esc(BK[i].long)}</div>` + plats.map(p => tipRow(p.color, p.n, fmtN(W[i].byP[o + "|" + p.k] || 0))).join("") +
-      `<div class="tip-row" style="margin-top:4px;border-top:1px solid #3a3a46;padding-top:4px">Mid<b>${fmtN(W[i].c.mid[o] || 0)} ${u}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${rangeTxt(W[i].c, o)}</b></div><div class="tip-row" style="color:#a9a9b8">Spend<b>${money(W[i].s, 0)}</b></div></div>`
+    tip: i => `<div class="tip-chart"><div class="tip-title">${esc(BK[i].long)}</div>` + plats.map(p => tipRow(p.color, p.n, fmtN((W[i].byP[o + "|" + p.k] || 0) + (W[i].byPx[o + "|" + p.k] || 0)))).join("") +
+      `<div class="tip-row" style="margin-top:4px;border-top:1px solid #3a3a46;padding-top:4px">Mid<b>${fmtN(W[i].c.mid[o] || 0)} ${u}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${rangeTxt(W[i].c, o)}</b></div><div class="tip-row" style="color:#a9a9b8">Extrapolated<b>${Math.round(share(i) * 100)}%</b></div><div class="tip-row" style="color:#a9a9b8">Spend<b>${money(W[i].s, 0)}</b></div></div>`
   });
-  let cw = 0, cm = 0, cb = 0, cs = 0; const cum = W.map(w => { cw += w.c.worst[o] || 0; cm += w.c.mid[o] || 0; cb += w.c.best[o] || 0; cs += w.s; return [cw, cm, cb, cs]; });
-  bandChart($("#gc-" + g), { periods: P, h: 230, m: PAIR_M, group: card, cum, label: i => BK[i].label, aria: u + " running total",
-    tip: i => `<div class="tip-chart"><div class="tip-title">By the end of ${esc(BK[i].long)}</div><div class="tip-row">Mid<b>${fmtN(cum[i][1])} ${u}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${fmtN(cum[i][0])} to ${fmtN(cum[i][2])}</b></div><div class="tip-row" style="color:#a9a9b8">Spend so far<b>${money(cum[i][3], 0)}</b></div></div>` });
+  let cw = 0, cm = 0, cb = 0, cs = 0, ct = 0; const tested = [];
+  const cum = W.map(w => { cw += w.c.worst[o] || 0; cm += w.c.mid[o] || 0; cb += w.c.best[o] || 0; cs += w.s; ct += (w.c.mid[o] || 0) - (w.x.mid[o] || 0); tested.push(ct); return [cw, cm, cb, cs]; });
+  const extFrom = (() => { const i = P.findIndex(i => share(i) >= 0.5); return i < 0 ? null : i; })();
+  bandChart($("#gc-" + g), { periods: P, h: 230, m: PAIR_M, group: card, cum, tested, extFrom, label: i => BK[i].label, aria: u + " running total",
+    tip: i => `<div class="tip-chart"><div class="tip-title">By the end of ${esc(BK[i].long)}</div><div class="tip-row">Mid<b>${fmtN(cum[i][1])} ${u}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${fmtN(cum[i][0])} to ${fmtN(cum[i][2])}</b></div><div class="tip-row" style="color:#a9a9b8">Within tested ground<b>${fmtN(tested[i])}</b></div><div class="tip-row" style="color:#a9a9b8">Spend so far<b>${money(cum[i][3], 0)}</b></div></div>` });
   if (PL.cv[g]) curveChart($("#cv-" + g), g);
 }
 /* Results over the horizon against daily budget, worst-to-best band, with the current budget marked. */
@@ -1416,7 +1449,7 @@ function renderPlanner() {
 
 
     ${gs.length ? `<section class="card" id="ov">
-      <div class="card-head"><h2>Results overview</h2><span class="card-sub">Everything in the picked categories added up between two dates. Mid case, with worst to best underneath.</span>
+      <div class="card-head"><h2>Results overview</h2><span class="card-sub">Everything in the picked categories added up between two dates. Mid case, with worst to best and the extrapolated share underneath.</span>
         <div class="card-right"><span class="card-sub">Slider range</span>${seg("pweeks", [["4", "4 weeks"], ["8", "8 weeks"], ["13", "3 months"], ["26", "6 months"]], String(PL.weeks))}</div></div>
       <div class="ovrange"><div class="ovdates" id="ovDates">${ovDates(...ovR)}</div>
         <div class="ovsl">
@@ -1467,8 +1500,13 @@ function bandChart(el, cfg) {
   P.forEach((p, i) => { if (i % every === 0) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(cfg.label(i))}</text>`; });
   const up = cfg.cum.map((c, i) => X(i) + "," + y(c[2])).join(" "), dn = cfg.cum.map((c, i) => X(i) + "," + y(c[0])).reverse().join(" ");
   g += `<polygon points="${up} ${dn}" fill="var(--accent)" opacity="0.14"/>`;
-  g += `<polyline points="${cfg.cum.map((c, i) => X(i) + "," + y(c[1])).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
-  cfg.cum.forEach((c, i) => { g += `<circle cx="${X(i)}" cy="${y(c[1])}" r="3.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`; });
+  const xf = cfg.extFrom == null ? n : cfg.extFrom, pt = i => X(i) + "," + y(cfg.cum[i][1]);
+  if (xf < n && xf > 0) g += `<rect x="${X(xf) - band / 2}" y="${m.t}" width="${W - m.r - (X(xf) - band / 2)}" height="${ih}" fill="var(--text)" opacity="0.035"/><text x="${X(xf) - band / 2 + 6}" y="${m.t + 11}" style="font-size:10.5px">extrapolated</text>`;
+  if (cfg.tested) g += `<polyline points="${cfg.tested.map((v, i) => X(i) + "," + y(v)).join(" ")}" fill="none" stroke="var(--text-3)" stroke-width="1.5" stroke-linejoin="round"/>`;
+  const solid = cfg.cum.slice(0, Math.min(n, xf + 1)).map((c, i) => pt(i)).join(" "), dash = cfg.cum.map((c, i) => i >= Math.max(0, xf) ? pt(i) : null).filter(Boolean);
+  if (xf > 0) g += `<polyline points="${solid}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+  if (xf < n) g += `<polyline points="${(xf > 0 ? [pt(xf - 1)] : []).concat(dash).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
+  cfg.cum.forEach((c, i) => { const ex = i >= xf; g += `<circle cx="${X(i)}" cy="${y(c[1])}" r="3.5" fill="${ex ? "var(--surface)" : "var(--accent)"}" stroke="${ex ? "var(--accent)" : "var(--surface)"}" stroke-width="2"/>`; });
   const L = cfg.cum[n - 1];
   if (L) g += `<text class="end" x="${X(n - 1) + 9}" y="${y(L[1]) + 4}" style="fill:var(--text)">${fmtN(L[1])}</text><text x="${X(n - 1) + 9}" y="${y(L[2]) + 4}">${fmtN(L[2])}</text><text x="${X(n - 1) + 9}" y="${Math.max(y(L[0]) + 4, y(L[1]) + 17)}">${fmtN(L[0])}</text>`;
   P.forEach((p, i) => { g += `<rect class="hit" data-i="${i}" x="${m.l + band * i}" y="${m.t}" width="${band}" height="${ih}"/>`; });
