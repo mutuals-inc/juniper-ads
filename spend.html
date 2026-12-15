@@ -1319,7 +1319,6 @@ function goalSection(g) {
       <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${esc(C.n)} weeks running"><b>${runTxt(wk)}</b><small>${wk} week${wk > 1 ? "s" : ""}, ${wk * 7} days</small></div>
     </div>
     <div class="gsplit">${B > 0 && split ? "Goes to: " + split : `<span class="card-sub">${picked.length ? "No budget set." : "Pick at least one platform."}</span>`}</div>
-    ${extNote(g, a, wk, now, o)}
     <div class="gsum">
       <div class="gbud"><span>Spend while it runs</span><div class="pair"><b>${money(B * 7, 0)}<i>a week</i></b><b>${money(B * 30.4, 0)}<i>a month</i></b></div><small>${money(now.s, 0)} in total, ${runTxt(inH)}</small></div>
       <div><span>${esc(LW_OUTS.concat([["fo", "Follows"]]).find(x => x[0] === o)[1])} over ${inH} week${inH > 1 ? "s" : ""}</span><b>${fmtN(now.mid)}</b><small>${fmtN(now.worst)} to ${fmtN(now.best)}${avg ? " · " + cpr(avg) + " each" : ""}${now.mid > 0 ? `<br>${fmtN(now.mid - now.x)} within tested ground, ${Math.round(now.x / now.mid * 100)}% extrapolated` : ""}</small></div>
