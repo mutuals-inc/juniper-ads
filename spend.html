@@ -739,7 +739,7 @@ const tipRow = (color, label, val, hollow) =>
 
 /* ---------------- charts (SVG strings; one y axis each) */
 function stackChart(el, cfg) {
-  const W = Math.max(320, el.clientWidth || 640), H = cfg.h || 260, m = { t: 22, r: 8, b: 26, l: 48 };
+  const W = Math.max(320, el.clientWidth || 640), H = cfg.h || 260, m = Object.assign({ t: 22, r: 8, b: 26, l: 48 }, cfg.m);
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const P = cfg.periods, n = P.length;
   const tot = P.map(p => cfg.series.reduce((t, s) => t + (cfg.val(p, s.k) || 0), 0));
@@ -778,7 +778,7 @@ function stackChart(el, cfg) {
   });
 }
 function lineChart(el, cfg) {
-  const W = Math.max(320, el.clientWidth || 640), H = cfg.h || 220, m = { t: 14, r: 74, b: 26, l: 52 };
+  const W = Math.max(320, el.clientWidth || 640), H = cfg.h || 220, m = Object.assign({ t: 14, r: 74, b: 26, l: 52 }, cfg.m);
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const P = cfg.periods, n = P.length, band = iw / n;
   const pts = cfg.series.map(s => ({ s, a: P.map(p => cfg.pt(p, s.k)) }));
@@ -836,6 +836,9 @@ function lineChart(el, cfg) {
     h.addEventListener("mouseleave", hideTip);
   });
 }
+
+/* Both charts in an output card share these side margins, so their date columns line up. */
+const PAIR_M = { l: 52, r: 74 };
 
 /* ---------------- shell */
 const NAV = [
@@ -973,12 +976,12 @@ function renderSpend() {
       plats.map(pl => { const a = get(p, pl.k); if (!a || (!a.s && !a.n)) return tipRow(pl.color, pl.n, "not running"); const th = isThinPoint(o, a.n, a.s);
         return tipRow(pl.color, pl.n, `${int(a.n)} · ${money(a.s, 0)} · ${a.n > 0 ? cpr(a.s / a.n * o.per) + "/" + (o.per === 1000 ? "1k" : o.unit) : "no results"}${th ? " · thin" : ""}`, th); }).join("") + `</div>`;
     stackChart(card.querySelector('[data-k="res"]'), {
-      period: S.period, periods: P, series: plats, totals: true, h: 220, aria: o.n + " per " + S.period,
+      period: S.period, periods: P, series: plats, totals: true, h: 220, m: PAIR_M, aria: o.n + " per " + S.period,
       val: (p, k) => (get(p, k) || {}).n || 0, fmtAxis: v => o.per === 1000 ? (v >= 1000 ? int(v / 1000) + "k" : int(v)) : int(v),
       fmtTot: v => o.per === 1000 ? (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + "k" : int(v)) : int(v), tip: p => tipFor(p)
     });
     lineChart(card.querySelector('[data-k="cost"]'), {
-      period: S.period, periods: P, series: plats, h: 220, aria: "Cost per " + o.unit + " per " + S.period,
+      period: S.period, periods: P, series: plats, h: 220, m: PAIR_M, aria: "Cost per " + o.unit + " per " + S.period,
       pt: (p, k) => { const a = get(p, k); if (!a || !(a.n > 0) || !(a.s > 0)) return null; return { y: a.s / a.n * o.per, thin: isThinPoint(o, a.n, a.s) }; },
       fmtAxis: v => cpr(v), tip: p => tipFor(p),
       onScale: log => { card.querySelector(".scale-note").textContent = log ? " · log scale" : ""; }
