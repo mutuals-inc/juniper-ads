@@ -596,6 +596,38 @@ details.tv[open] summary { margin-bottom: 8px; }
 .embed .content { max-width: none; padding: 0 0 8px; }
 .embed .titles h1 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); }
 
+/* Budget planner */
+.psel { font: inherit; font-size: 13px; height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); color: var(--text); max-width: 100%; }
+.plan input[type=number], .plan input[type=date] { font: inherit; font-size: 13px; height: 28px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+.plan input[type=number] { width: 64px; text-align: right; }
+.plan input.days { width: 52px; }
+.plan td { vertical-align: top !important; }
+.plan .pdot { margin-right: 6px; }
+.plan small.ev { max-width: 300px; white-space: normal; font-size: 11.5px; }
+.plan td, .plan th { padding-left: 6px !important; padding-right: 6px !important; }
+.plan .psel { max-width: 240px; }
+.money-in { display: inline-flex; align-items: center; gap: 3px; color: var(--text-3); }
+.warnline { color: var(--warn) !important; }
+.plan tr.off td { opacity: 0.45; }
+.plan tr.off td:first-child { opacity: 1; }
+.tgl { border: 0; background: none; padding: 4px 0; cursor: pointer; }
+.tgl .switch { position: relative; display: block; width: 26px; height: 15px; border-radius: 8px; background: var(--border-strong); }
+.tgl .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: transform 0.12s; }
+.tgl.on .switch { background: var(--accent); }
+.tgl.on .switch::after { transform: translateX(11px); }
+.tiles.five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tile.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.assump { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+.arow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 13px; }
+.arow > span { grid-column: 1 / -1; font-weight: 500; color: var(--text); }
+.arow input[type=range] { width: 100%; accent-color: var(--accent); }
+.arow b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.arow small { grid-column: 1 / -1; }
+.arow .seg { justify-self: start; grid-column: 1 / -1; }
+.frow .btn.small { flex: none; }
+@media (max-width: 1100px) { .tiles.five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 899px) { .assump { grid-template-columns: minmax(0, 1fr); } }
+
 </style>
 </head>
 <body>
@@ -745,7 +777,8 @@ function stackChart(el, cfg) {
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const P = cfg.periods, n = P.length;
   const tot = P.map(p => cfg.series.reduce((t, s) => t + (cfg.val(p, s.k) || 0), 0));
-  const max = Math.max(1, ...tot), step = niceStep(max, 4), top = Math.ceil(max / step) * step;
+  const wk = cfg.whisker ? P.map(p => cfg.whisker(p)) : null;
+  const max = Math.max(1, ...tot, ...(wk ? wk.map(w => w[1]) : [])), step = niceStep(max, 4), top = Math.ceil(max / step) * step;
   const y = v => m.t + ih - (v / top) * ih;
   const band = iw / n, bw = Math.max(6, Math.min(44, band * 0.62));
   let g = "";
@@ -756,7 +789,7 @@ function stackChart(el, cfg) {
   const every = Math.ceil(n / Math.floor(iw / 52));
   P.forEach((p, i) => {
     const cx = m.l + band * i + band / 2;
-    if (i % every === 0) g += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${esc(plabel(p, cfg.period))}</text>`;
+    if (i % every === 0) g += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${esc(cfg.label ? cfg.label(p) : plabel(p, cfg.period))}</text>`;
     let acc = 0; const segs = cfg.series.map(s => ({ s, v: cfg.val(p, s.k) || 0 })).filter(z => z.v > 0);
     segs.forEach((z, j) => {
       const y0 = y(acc), y1 = y(acc + z.v); acc += z.v;
@@ -769,7 +802,12 @@ function stackChart(el, cfg) {
         ? `<path d="M${x0},${yy + hh}V${yy + r}Q${x0},${yy} ${x0 + r},${yy}H${x0 + bw - r}Q${x0 + bw},${yy} ${x0 + bw},${yy + r}V${yy + hh}Z" fill="${z.s.color}"/>`
         : `<rect x="${x0}" y="${yy}" width="${bw}" height="${hh}" fill="${z.s.color}"/>`;
     });
-    if (cfg.totals && tot[i] > 0) g += `<text class="tot" x="${cx}" y="${y(tot[i]) - 6}" text-anchor="middle">${cfg.fmtTot(tot[i])}</text>`;
+    let labTop = tot[i];
+    if (wk && wk[i][1] > 0) {
+      const [lo, hi] = wk[i]; labTop = Math.max(tot[i], hi);
+      g += `<line x1="${cx}" x2="${cx}" y1="${y(lo)}" y2="${y(hi)}" stroke="var(--text-3)" stroke-width="1.5"/><line x1="${cx - 5}" x2="${cx + 5}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--text-3)" stroke-width="1.5"/><line x1="${cx - 5}" x2="${cx + 5}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--text-3)" stroke-width="1.5"/>`;
+    }
+    if (cfg.totals && tot[i] > 0) g += `<text class="tot" x="${cx}" y="${y(labTop) - 6}" text-anchor="middle">${cfg.fmtTot(tot[i])}</text>`;
     g += `<rect class="hit" data-i="${i}" x="${m.l + band * i}" y="${m.t - 16}" width="${band}" height="${ih + 16}"/>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.aria)}">${g}</svg>`;
@@ -845,7 +883,8 @@ const PAIR_M = { l: 52, r: 74 };
 /* ---------------- shell */
 const NAV = [
   { k: "spend", n: "Spend & returns", icon: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' },
-  { k: "platforms", n: "Which platform wins", icon: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/>' }
+  { k: "platforms", n: "Which platform wins", icon: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/>' },
+  { k: "planner", n: "Budget planner", icon: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>' }
 ];
 function page() { const h = location.hash.replace(/^#\/?/, ""); return NAV.some(n => n.k === h) ? h : "spend"; }
 function renderNav() {
@@ -1065,8 +1104,237 @@ function readFor(g) {
   return s;
 }
 
+/* ---------------- page 3: budget planner */
+/* Unit costs from the ads that ran Oct 21 to Dec 14 (ET). best / mid / worst are costs per result;
+   rates are per web visitor. max = the highest daily budget a test of this kind has run at. */
+const PLAN_START = addDays(LAST_DAY, 1);
+const FMTS = [
+  { k: "yt-skit",  cat: "follow",  p: "yt", n: "Skit", cost: { best: 0.07, mid: 0.09, worst: 0.20 }, max: 21, ev: "936 subs on $80, 1 test, 4 days (Dec 6 to 9)" },
+  { k: "yt-story", cat: "follow",  p: "yt", n: "Story + music", cost: { best: 0.08, mid: 0.11, worst: 0.25 }, max: 11, ev: "343 subs on $38, 1 test, 5 days (Dec 10 to 14)" },
+  { k: "yt-md",    cat: "follow",  p: "yt", n: "Microdrama (not run yet)", cost: { best: 0.09, mid: 0.135, worst: 0.40 }, max: 21, ev: "No data. Mid = 1.5× the skit's cost, worst = 2× its worst." },
+  { k: "ig-skit",  cat: "follow",  p: "ig", n: "Skit", cost: { best: 0.11, mid: 0.14, worst: 0.35 }, max: 10, ev: "246 follows on $34, 1 test, 4 days (hand read)" },
+  { k: "ig-clip",  cat: "follow",  p: "ig", n: "Stream clip", cost: { best: 0.15, mid: 0.20, worst: 0.45 }, max: 10, ev: "170 follows on $34, 1 test, 4 days (hand read)" },
+  { k: "ig-md",    cat: "follow",  p: "ig", n: "Microdrama (not run yet)", cost: { best: 0.14, mid: 0.21, worst: 0.70 }, max: 10, ev: "No data. Mid = 1.5× the skit's cost, worst = 2× its worst." },
+  { k: "tt-clip",  cat: "follow",  p: "tt", n: "Stream clip", cost: { best: 0.13, mid: 0.16, worst: 0.90 }, max: 25, ev: "620 follows on $100, 2 tests (Nov). Worst = December's Story + music ad ($0.88)" },
+  { k: "tt-dance", cat: "follow",  p: "tt", n: "Dance", cost: { best: 0.14, mid: 0.18, worst: 0.90 }, max: 25, ev: "599 follows on $110, 2 tests (Nov). Worst = December's $0.88" },
+  { k: "tt-story", cat: "follow",  p: "tt", n: "Story (animation)", cost: { best: 0.13, mid: 0.16, worst: 0.90 }, max: 20, ev: "251 follows on $40, 1 test, 2 days (Nov). Thin" },
+  { k: "tt-music", cat: "follow",  p: "tt", n: "Story + music", cost: { best: 0.60, mid: 0.88, worst: 1.20 }, max: 21, ev: "91 follows on $80, 1 test, Dec 11 to 14, CPM rising" },
+  { k: "tt-md",    cat: "follow",  p: "tt", n: "Microdrama (not run yet)", cost: { best: 0.16, mid: 0.24, worst: 1.80 }, max: 25, ev: "No data. Mid = 1.5× the stream clip's cost, worst = 2× its worst." },
+  { k: "lw-yt", cat: "liveweb", p: "yt", n: "Live Web promo", cost: { best: 0.07, mid: 0.08, worst: 0.12 }, max: 14,
+    rate: { ch: [0.45, 0.58, 0.60], re: [0.02, 0.035, 0.045], jo: [0.015, 0.025, 0.03] }, ev: "1,694 visitors on $135: 58% chat, 3.5% return, 2.5% join" },
+  { k: "lw-ig", cat: "liveweb", p: "ig", n: "Live Web promo", cost: { best: 0.08, mid: 0.09, worst: 0.15 }, max: 11,
+    rate: { ch: [0.04, 0.063, 0.08], re: [0.001, 0.004, 0.006], jo: [0.001, 0.002, 0.004] }, ev: "560 visitors on $52: 6% chat, 2 returned, 1 joined. Thin" },
+  { k: "lw-tt", cat: "liveweb", p: "tt", n: "Live Web promo", cost: { best: 0.14, mid: 0.17, worst: 0.25 }, max: 20,
+    rate: { ch: [0.03, 0.042, 0.06], re: [0, 0.001, 0.003], jo: [0.0005, 0.002, 0.003] }, ev: "545 visitors on $91: 4% chat, 0 returned, 1 joined. Thin" }
+];
+const FMT = Object.fromEntries(FMTS.map(f => [f.k, f]));
+const PCATS = [{ k: "follow", n: "Follow goal" }, { k: "liveweb", n: "Live Web clickthrough" }];
+const POUTS = [
+  { k: "fo", n: "Follows & subs", unit: "follow" },
+  { k: "vi", n: "Web visitors", unit: "visitor" },
+  { k: "ch", n: "Chatters", unit: "chatter" },
+  { k: "re", n: "Returners", unit: "returner" },
+  { k: "jo", n: "Discord joins", unit: "join" }
+];
+const md = n => addDays(PLAN_START, n);
+const PRESETS = {
+  week:    { n: "This week", lines: [["lw-yt", 15, 0, 14], ["yt-skit", 20, 0, 14], ["ig-skit", 10, 0, 14], ["tt-clip", 10, 0, 14], ["yt-md", 10, 3, 7], ["ig-md", 10, 3, 7], ["tt-md", 10, 3, 7]] },
+  lean:    { n: "Lean · $900/mo", lines: [["lw-yt", 12, 0, 30], ["yt-skit", 8, 0, 30], ["ig-skit", 5, 0, 30], ["yt-md", 5, 3, 10], ["ig-md", 5, 3, 10], ["tt-md", 5, 3, 10]] },
+  current: { n: "Current pace · $2,100/mo", lines: [["lw-yt", 15, 0, 30], ["yt-skit", 20, 0, 30], ["ig-skit", 12, 0, 30], ["tt-clip", 10, 0, 30], ["yt-md", 13, 3, 10], ["ig-md", 13, 3, 10], ["tt-md", 13, 3, 10]] },
+  scale:   { n: "Scale-up · $4,200/mo", lines: [["lw-yt", 30, 0, 30], ["yt-skit", 50, 0, 30], ["ig-skit", 25, 0, 30], ["tt-clip", 15, 0, 30], ["yt-md", 20, 3, 10], ["ig-md", 20, 3, 10], ["tt-md", 20, 3, 10]] }
+};
+function presetLines(key) { return PRESETS[key].lines.map(([f, daily, off, days], i) => ({ id: Date.now() + i, on: true, f, daily, start: md(off), days })); }
+const PL = {
+  lines: store.get("plan.lines", null) || presetLines("current"),
+  weeks: store.get("plan.weeks", 8),
+  out: store.get("plan.out", "fo"),
+  K: store.get("plan.K", 0.25),
+  F: store.get("plan.F", 0.15),
+  R: store.get("plan.R", 14),
+  L: store.get("plan.L", 1)
+};
+function psave() { ["lines", "weeks", "out", "K", "F", "R", "L"].forEach(k => store.set("plan." + k, PL[k])); }
+
+/* One day of one line, in one case (best | mid | worst). */
+function lineDay(l, dayIn, c) {
+  const f = FMT[l.f]; if (!f) return null;
+  const K = { best: PL.K * 0.6, mid: PL.K, worst: PL.K * 1.6 }[c];
+  const F = { best: PL.F / 3, mid: PL.F, worst: Math.min(1, PL.F * 2.3) }[c];
+  const scale = l.daily > f.max ? 1 + K * Math.log2(l.daily / f.max) : 1;
+  const age = PL.R > 0 ? dayIn % PL.R : dayIn;
+  const tire = Math.pow(1 + F, age / 7);
+  const unit = f.cost[c] * scale * tire;
+  const o = { s: l.daily, fo: 0, vi: 0, ch: 0, re: 0, jo: 0, scale, tire };
+  if (f.cat === "follow") o.fo = l.daily / unit;
+  else {
+    const i = { worst: 0, mid: 1, best: 2 }[c], lift = c === "mid" ? PL.L : (c === "best" ? PL.L * 1.15 : Math.max(0, PL.L * 0.85));
+    o.vi = l.daily / unit; o.ch = o.vi * Math.min(1, f.rate.ch[i] * lift); o.re = o.vi * f.rate.re[i] * lift; o.jo = o.vi * f.rate.jo[i] * lift;
+  }
+  return o;
+}
+function runPlan() {
+  const N = PL.weeks * 7, cases = ["worst", "mid", "best"];
+  const W = Array.from({ length: PL.weeks }, () => ({ s: 0, byP: {}, c: { worst: {}, mid: {}, best: {} } }));
+  const lines = PL.lines.map(l => ({ l, s: 0, c: { worst: {}, mid: {}, best: {} }, overMax: false, outDays: 0 }));
+  lines.forEach(L => {
+    const l = L.l; if (!l.on || !FMT[l.f] || !(l.daily > 0) || !(l.days > 0)) return;
+    const off = Math.round((toD(l.start) - toD(PLAN_START)) / 864e5);
+    for (let k = 0; k < l.days; k++) {
+      const d = off + k; if (d < 0) continue; if (d >= N) { L.outDays++; continue; }
+      const w = Math.floor(d / 7), p = FMT[l.f].p;
+      cases.forEach(c => {
+        const o = lineDay(l, k, c);
+        POUTS.forEach(po => {
+          W[w].c[c][po.k] = (W[w].c[c][po.k] || 0) + o[po.k];
+          L.c[c][po.k] = (L.c[c][po.k] || 0) + o[po.k];
+          if (c === "mid") { const key = po.k + "|" + p; W[w].byP[key] = (W[w].byP[key] || 0) + o[po.k]; }
+        });
+      });
+      W[w].s += l.daily; L.s += l.daily;
+    }
+    L.overMax = l.daily > FMT[l.f].max;
+  });
+  return { W, lines };
+}
+const wkLabel = (i, long) => long ? "Week " + (i + 1) + ": " + shortDate(md(i * 7)) + " to " + shortDate(md(i * 7 + 6)) : shortDate(md(i * 7));
+function fmtN(v) { return v >= 100 ? int(v) : (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v > 0 ? v.toFixed(2) : "0"); }
+function rangeTxt(c, k) { return fmtN(c.worst[k] || 0) + " to " + fmtN(c.best[k] || 0); }
+
+function renderPlanner() {
+  const R = runPlan(), W = R.W;
+  const tot = { worst: {}, mid: {}, best: {} }; let spend = 0;
+  W.forEach(w => { spend += w.s; ["worst", "mid", "best"].forEach(c => POUTS.forEach(o => { tot[c][o.k] = (tot[c][o.k] || 0) + (w.c[c][o.k] || 0); })); });
+  const out = POUTS.find(o => o.k === PL.out) || POUTS[0];
+  const fmtOpts = (sel) => PCATS.map(pc => `<optgroup label="${pc.n}">` + FMTS.filter(f => f.cat === pc.k).map(f => `<option value="${f.k}" ${f.k === sel ? "selected" : ""}>${PLAT[f.p].n} · ${esc(f.n)}</option>`).join("") + `</optgroup>`).join("");
+  const lastDay = md(PL.weeks * 7 - 1);
+  $("#main").innerHTML = `
+  <header class="top"><div class="titles"><h1>Budget planner</h1><p>Plan ads for follows and the Live Web funnel from ${shortDate(PLAN_START)}, priced at what each format has cost us so far. A projection, not a forecast.</p></div>
+    <div class="controls"><span class="card-sub">Horizon</span>${seg("pweeks", [["4", "4 weeks"], ["8", "8 weeks"], ["13", "3 months"], ["26", "6 months"]], String(PL.weeks))}</div></header>
+  <div class="content">
+    <section class="card">
+      <div class="card-head"><h2>Ad plan</h2><span class="card-sub">One row per ad: format, daily budget, start and days running. Edits save in this browser.</span>
+        <div class="card-right"><span class="card-sub">Start from</span><select class="psel" id="preset"><option value="">Preset…</option>${Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.n)}</option>`).join("")}</select></div></div>
+      <div class="tablewrap"><table class="table plan"><thead><tr><th></th><th>Format</th><th class="num">Daily budget</th><th>Starts</th><th class="num">Days</th><th class="num">Spend</th><th class="num">Projected (mid)</th><th></th></tr></thead><tbody>
+      ${R.lines.map((L, i) => { const l = L.l, f = FMT[l.f], key = f && f.cat === "follow" ? "fo" : "ch", unitTxt = key === "fo" ? "follows" : "chatters";
+        const midN = L.c.mid[key] || 0, eff = midN > 0 ? L.s / midN : null;
+        return `<tr class="${l.on ? "" : "off"}" data-row="${i}">
+          <td><button type="button" class="tgl ${l.on ? "on" : ""}" data-act="on" aria-pressed="${l.on}" title="Include this ad"><span class="switch"></span></button></td>
+          <td><span class="pdot" style="background:${f ? PLAT[f.p].color : "var(--border-strong)"}"></span><select class="psel" data-fld="f">${fmtOpts(l.f)}</select><small class="ev">${f ? esc(f.ev) : ""}</small></td>
+          <td class="num"><span class="money-in">$<input type="number" min="0" step="1" value="${l.daily}" data-fld="daily"></span>${L.overMax ? `<small class="warnline">above the $${f.max}/day tested</small>` : ""}</td>
+          <td><input type="date" value="${l.start}" min="${PLAN_START}" data-fld="start"></td>
+          <td class="num"><input type="number" min="1" step="1" value="${l.days}" data-fld="days" class="days">${L.outDays ? `<small class="warnline">${L.outDays} past horizon</small>` : ""}</td>
+          <td class="num">${money(L.s, 0)}</td>
+          <td class="num strong">${l.on ? fmtN(midN) + " " + unitTxt : "–"}${l.on ? `<small>${rangeTxt(L.c, key)}${eff ? " · " + cpr(eff) + " each" : ""}</small>` : ""}</td>
+          <td><button type="button" class="icon-btn" data-act="del" title="Remove this ad" aria-label="Remove this ad"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td></tr>`; }).join("")}
+      </tbody></table></div>
+      <div class="frow"><button type="button" class="btn small" id="addLine">+ Add an ad</button><span class="card-sub">Live Web rows show chatters; their visitors, returners and joins are in the totals below.</span></div>
+    </section>
+
+    <div class="tiles five">
+      <div class="tile"><div class="tile-label">Spend, ${shortDate(PLAN_START)} to ${shortDate(lastDay)}</div><div class="tile-value"><span class="num">${money(spend, 0)}</span></div><div class="tile-sub">${money(spend / PL.weeks, 0)} a week · ${money(spend / (PL.weeks * 7) * 30.4, 0)} a month</div></div>
+      ${POUTS.map(o => `<div class="tile ${PL.out === o.k ? "picked" : ""}"><div class="tile-label">${o.n}</div><div class="tile-value"><span class="num">${fmtN(tot.mid[o.k] || 0)}</span></div><div class="tile-sub">${rangeTxt(tot, o.k)}${(tot.mid[o.k] || 0) > 0 ? " · " + cpr(spendFor(R, o.k) / tot.mid[o.k]) + " each" : ""}</div></div>`).join("")}
+    </div>
+
+    <section class="card">
+      <div class="card-head"><h2>Projected results per week</h2><span class="card-sub">Mid case by platform; the whisker and band run from the worst to the best case.</span>
+        <div class="card-right">${seg("pout", POUTS.map(o => [o.k, o.n]), PL.out)}</div></div>
+      <div class="legend">${PLATS.map(p => `<span><i style="background:${p.color}"></i>${p.n}</span>`).join("")}<span><i class="ln" style="background:var(--text-3)"></i>worst to best</span></div>
+      <div class="out-grid"><div><div class="pane-title">${esc(out.n)} per week</div><div class="chart" id="pw"></div></div>
+        <div><div class="pane-title">${esc(out.n)}, running total</div><div class="chart" id="pc"></div></div></div>
+      <details class="tv"><summary>Show as a table</summary><div class="tablewrap"><table class="table"><thead><tr><th>Week</th><th class="num">Spend</th>${POUTS.map(o => `<th class="num">${o.n}</th>`).join("")}</tr></thead><tbody>
+        ${W.map((w, i) => `<tr><td>${esc(wkLabel(i, true))}</td><td class="num">${money(w.s, 0)}</td>${POUTS.map(o => `<td class="num">${fmtN(w.c.mid[o.k] || 0)}<small>${rangeTxt(w.c, o.k)}</small></td>`).join("")}</tr>`).join("")}
+      </tbody></table></div></details>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Diminishing returns</h2><span class="card-sub">The assumptions that bend the line. Best and worst cases move with them.</span></div>
+      <div class="assump">
+        <div class="arow"><span>Cost rise above the tested budget</span><input type="range" min="0" max="0.6" step="0.05" value="${PL.K}" data-pl="K"><b>+${Math.round(PL.K * 100)}% per doubling</b>
+          <small>Each doubling of a daily budget past the highest one we've run raises its cost per result by this much. We haven't tested past ~$25 a day.</small></div>
+        <div class="arow"><span>Ad fatigue</span><input type="range" min="0" max="0.5" step="0.05" value="${PL.F}" data-pl="F"><b>+${Math.round(PL.F * 100)}% a week</b>
+          <small>Cost per result rises this much for each week the same creative runs. Instagram's grid ad lost ~40% of its daily follows in 4 days; YouTube subs and Live Web on YouTube held steady over 4 to 9 days.</small></div>
+        <div class="arow"><span>New creative every</span>${seg("pR", [["7", "week"], ["14", "2 weeks"], ["28", "4 weeks"], ["0", "never"]], String(PL.R))}
+          <small>A fresh video resets fatigue. Assumes the new one prices like the format's past results.</small></div>
+        <div class="arow"><span>Web page lift (version B)</span><input type="range" min="0.5" max="2" step="0.1" value="${PL.L}" data-pl="L"><b>${PL.L.toFixed(1)}×</b>
+          <small>Multiplies the chat, return and join rates of every Live Web row. 1.0× = last week's text-chat page. Set it once the 3D + voice A/B has a read.</small></div>
+      </div>
+      <ul class="notes">
+        <li>Returners and joins lag: people who visited in the last days of the data haven't had time to come back, so these rates are likely low.</li>
+        <li>Instagram follows were read by hand in Ads Manager. Live Web on Instagram and TikTok rests on very few chatters, returners and joins.</li>
+        <li>TikTok's worst case uses December's Story + music ad ($0.88 a follow at a rising CPM), against $0.16 to $0.19 for November's formats.</li>
+      </ul>
+    </section>
+  </div>`;
+
+  const P = W.map((_, i) => i);
+  const plats = PLATS;
+  const tipW = i => { const w = W[i]; return `<div class="tip-chart"><div class="tip-title">${esc(wkLabel(i, true))}</div>` +
+    plats.map(p => tipRow(p.color, p.n, fmtN(w.byP[out.k + "|" + p.k] || 0))).join("") +
+    `<div class="tip-row" style="margin-top:4px;border-top:1px solid #3a3a46;padding-top:4px">Mid<b>${fmtN(w.c.mid[out.k] || 0)}</b></div>` +
+    `<div class="tip-row" style="color:#a9a9b8">Worst to best<b>${rangeTxt(w.c, out.k)}</b></div><div class="tip-row" style="color:#a9a9b8">Spend<b>${money(w.s, 0)}</b></div></div>`; };
+  const card = $("#pw").closest(".card");
+  stackChart($("#pw"), {
+    period: "plan", periods: P, series: plats, totals: true, h: 240, m: PAIR_M, group: card, aria: out.n + " per week",
+    val: (i, k) => W[i].byP[out.k + "|" + k] || 0, whisker: i => [W[i].c.worst[out.k] || 0, W[i].c.best[out.k] || 0],
+    fmtAxis: v => fmtN(v), fmtTot: v => fmtN(v), tip: i => tipW(i), label: i => wkLabel(i)
+  });
+  let cw = 0, cm = 0, cb = 0; const cum = W.map(w => { cw += w.c.worst[out.k] || 0; cm += w.c.mid[out.k] || 0; cb += w.c.best[out.k] || 0; return [cw, cm, cb]; });
+  bandChart($("#pc"), { periods: P, h: 240, m: PAIR_M, group: card, cum, label: i => wkLabel(i), aria: out.n + " running total",
+    tip: i => `<div class="tip-chart"><div class="tip-title">By the end of ${esc(wkLabel(i, true))}</div><div class="tip-row">Mid<b>${fmtN(cum[i][1])}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${fmtN(cum[i][0])} to ${fmtN(cum[i][2])}</b></div><div class="tip-row" style="color:#a9a9b8">Spend so far<b>${money(W.slice(0, i + 1).reduce((t, w) => t + w.s, 0), 0)}</b></div></div>` });
+
+  const main = $("#main");
+  main.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => {
+    const k = b.dataset.seg, v = b.dataset.v;
+    if (k === "pweeks") PL.weeks = +v; else if (k === "pout") PL.out = v; else if (k === "pR") PL.R = +v;
+    psave(); render();
+  });
+  const plTxt = { K: v => "+" + Math.round(v * 100) + "% per doubling", F: v => "+" + Math.round(v * 100) + "% a week", L: v => v.toFixed(1) + "×" };
+  main.querySelectorAll("[data-pl]").forEach(r => {
+    r.setAttribute("aria-label", r.closest(".arow").querySelector("span").textContent);
+    r.oninput = () => { r.nextElementSibling.textContent = plTxt[r.dataset.pl](+r.value); };
+    r.onchange = () => { PL[r.dataset.pl] = +r.value; psave(); render(); restoreFocus('[data-pl="' + r.dataset.pl + '"]'); };
+  });
+  main.querySelectorAll("tr[data-row]").forEach(tr => {
+    const l = PL.lines[+tr.dataset.row];
+    tr.querySelectorAll("[data-fld]").forEach(inp => inp.onchange = () => {
+      const k = inp.dataset.fld; l[k] = (k === "daily" || k === "days") ? Math.max(0, +inp.value || 0) : inp.value; psave(); render();
+    });
+    tr.querySelector('[data-act="on"]').onclick = () => { l.on = !l.on; psave(); render(); };
+    tr.querySelector('[data-act="del"]').onclick = () => { PL.lines.splice(+tr.dataset.row, 1); psave(); render(); };
+  });
+  $("#addLine").onclick = () => { PL.lines.push({ id: Date.now(), on: true, f: "yt-skit", daily: 10, start: PLAN_START, days: 14 }); psave(); render(); };
+  $("#preset").onchange = e => { if (!e.target.value) return; PL.lines = presetLines(e.target.value); psave(); render(); };
+}
+function spendFor(R, k) { return R.lines.filter(L => L.l.on && FMT[L.l.f] && (k === "fo" ? FMT[L.l.f].cat === "follow" : FMT[L.l.f].cat === "liveweb")).reduce((t, L) => t + L.s, 0); }
+function restoreFocus(sel) { const el = document.querySelector(sel); if (el) el.focus(); }
+
+/* Running total: mid line over a worst-to-best band. */
+function bandChart(el, cfg) {
+  const W = Math.max(320, el.clientWidth || 640), H = cfg.h || 220, m = Object.assign({ t: 14, r: 74, b: 26, l: 52 }, cfg.m);
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, P = cfg.periods, n = P.length, band = iw / n;
+  const hi = Math.max(1, ...cfg.cum.map(c => c[2])), step = niceStep(hi, 4), top = Math.ceil(hi / step) * step;
+  const y = v => m.t + ih - (v / top) * ih, X = i => m.l + band * i + band / 2;
+  let g = "";
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line class="${v === 0 ? "base" : "gl"}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmtN(v)}</text>`;
+  const every = Math.ceil(n / Math.floor(iw / 52));
+  P.forEach((p, i) => { if (i % every === 0) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(cfg.label(i))}</text>`; });
+  const up = cfg.cum.map((c, i) => X(i) + "," + y(c[2])).join(" "), dn = cfg.cum.map((c, i) => X(i) + "," + y(c[0])).reverse().join(" ");
+  g += `<polygon points="${up} ${dn}" fill="var(--accent)" opacity="0.14"/>`;
+  g += `<polyline points="${cfg.cum.map((c, i) => X(i) + "," + y(c[1])).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+  cfg.cum.forEach((c, i) => { g += `<circle cx="${X(i)}" cy="${y(c[1])}" r="3.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`; });
+  const L = cfg.cum[n - 1];
+  if (L) g += `<text class="end" x="${X(n - 1) + 9}" y="${y(L[1]) + 4}" style="fill:var(--text)">${fmtN(L[1])}</text><text x="${X(n - 1) + 9}" y="${y(L[2]) + 4}">${fmtN(L[2])}</text><text x="${X(n - 1) + 9}" y="${Math.max(y(L[0]) + 4, y(L[1]) + 17)}">${fmtN(L[0])}</text>`;
+  P.forEach((p, i) => { g += `<rect class="hit" data-i="${i}" x="${m.l + band * i}" y="${m.t}" width="${band}" height="${ih}"/>`; });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.aria)}">${g}</svg>`;
+  el.querySelectorAll(".hit").forEach(h => {
+    const i = +h.dataset.i;
+    h.addEventListener("mousemove", e => { showTip(e, cfg.tip(i)); linkHover(cfg.group || el, i); });
+    h.addEventListener("mouseleave", () => { hideTip(); linkHover(cfg.group || el, -1); });
+  });
+}
+
 /* ---------------- boot */
-function render() { renderNav(); hideTip(); (page() === "platforms" ? renderPlatforms : renderSpend)(); postHeight(); }
+function render() { renderNav(); hideTip(); ({ platforms: renderPlatforms, planner: renderPlanner }[page()] || renderSpend)(); postHeight(); }
 function postHeight() { if (EMBED && parent !== window) parent.postMessage({ type: "sr-height", page: page(), h: document.body.getBoundingClientRect().height }, "*"); }
 if (EMBED && "ResizeObserver" in window) new ResizeObserver(postHeight).observe(document.body);
 (function initTheme() { const t = store.get("theme", null); if (t) document.documentElement.dataset.theme = t; themeBtn(); })();
