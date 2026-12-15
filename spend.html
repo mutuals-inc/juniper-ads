@@ -1292,13 +1292,21 @@ function perDay(fk, d) {
   const f = FMT[fk], scale = d > f.max ? 1 + PL.K * Math.log2(d / f.max) : 1, v = d / (f.cost.mid * scale);
   return f.cat === "follow" ? v : v * Math.min(1, f.rate.ch[1] * PL.L);
 }
+/* TikTok won't run an ad group under $20 a day, so a TikTok line is either off or at least $20. */
+const MIN_DAILY = { tt: 20 };
 function alloc(g, B) {
   const G = GOALS[g], ks = PL[G.pk].map(p => BEST[G.cat][p]).filter(Boolean), a = Object.fromEntries(ks.map(k => [k, 0]));
   if (!ks.length) return a;
-  for (let left = Math.round(B); left > 0; left--) {
-    let bk = ks[0], bv = -1;
-    ks.forEach(k => { const v = perDay(k, a[k] + 1) - perDay(k, a[k]); if (v > bv) { bv = v; bk = k; } });
-    a[bk]++;
+  const minOf = k => MIN_DAILY[FMT[k].p] || 1;
+  let left = Math.round(B);
+  while (left > 0) {
+    let bk = null, bv = -1, bs = 1;
+    ks.forEach(k => {
+      const step = a[k] === 0 ? minOf(k) : 1; if (step > left) return;
+      const v = (perDay(k, a[k] + step) - perDay(k, a[k])) / step; if (v > bv) { bv = v; bk = k; bs = step; }
+    });
+    if (!bk) break;
+    a[bk] += bs; left -= bs;
   }
   return a;
 }
@@ -1328,7 +1336,9 @@ function goalSection(g) {
       <div class="arow"><span>Daily budget</span><input type="range" min="0" max="${G.max}" step="5" value="${B}" data-g="${G.bk}" aria-label="${esc(C.n)} daily budget"><b>${money(B, 0)} a day</b><small>${budTxt(B)}</small><small>Tested up to about ${money(testedMax(g), 0)} a day across these platforms.</small></div>
       <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${esc(C.n)} weeks running"><b>${runTxt(wk)}</b><small>${wk} week${wk > 1 ? "s" : ""}, ${wk * 7} days</small></div>
     </div>
-    <div class="gsplit">${B > 0 && split ? "Goes to: " + split : `<span class="card-sub">${picked.length ? "No budget set." : "Pick at least one platform."}</span>`}</div>
+    <div class="gsplit">${B > 0 && split ? "Goes to: " + split : `<span class="card-sub">${picked.length ? (B > 0 ? "" : "No budget set.") : "Pick at least one platform."}</span>`}${(() => {
+      const left = B - Object.values(a).reduce((t, d) => t + d, 0);
+      return picked.length && left > 0 ? ` <span class="sp"><em class="warnline">${money(left, 0)} a day left unspent: TikTok needs at least $20 a day</em></span>` : ""; })()}</div>
     <div class="gsum">
       <div class="gbud"><span>Spend while it runs</span><div class="pair"><b>${money(B * 7, 0)}<i>a week</i></b><b>${money(B * 30.4, 0)}<i>a month</i></b></div><small>${money(now.s, 0)} in total, ${runTxt(inH)}</small></div>
       <div><span>${esc(LW_OUTS.concat([["fo", "Follows"]]).find(x => x[0] === o)[1])} over ${inH} week${inH > 1 ? "s" : ""}</span><b>${fmtN(now.mid)}</b><small>${fmtN(now.worst)} to ${fmtN(now.best)}${avg ? " · " + cpr(avg) + " each" : ""}</small></div>
