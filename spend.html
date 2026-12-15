@@ -652,6 +652,20 @@ details.tv[open] summary { margin-bottom: 8px; }
 .goalcard .gsum { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
 .card.empty p { margin: 0; color: var(--text-3); }
 @media (max-width: 899px) { .gctl, .goalcard .gsum { grid-template-columns: minmax(0, 1fr); } }
+.gbud .pair { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+.gbud .pair b i { font-style: normal; font-weight: 400; font-size: 12.5px; color: var(--text-3); margin-left: 4px; }
+.pane-title .muted { color: var(--text-3); font-weight: 400; }
+.gctl .arow small + small { margin-top: -2px; }
+#ov .ovrange { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 16px 32px; align-items: center; margin-bottom: 16px; }
+.ovdates { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ovdates b { font-family: var(--font-display, inherit); font-size: 26px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.ovdates em { font-style: normal; color: var(--text-3); font-size: 15px; }
+.ovdates span { flex-basis: 100%; color: var(--text-3); font-size: 12.5px; }
+.ovsl { display: grid; gap: 6px; }
+.ovsl label { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-3); }
+.ovsl input[type=range] { width: 100%; accent-color: var(--accent); }
+.ovticks { display: flex; justify-content: space-between; padding-left: 54px; font-size: 11.5px; color: var(--text-3); }
+@media (max-width: 899px) { #ov .ovrange { grid-template-columns: minmax(0, 1fr); } }
 
 </style>
 </head>
@@ -1173,9 +1187,10 @@ const PL = {
   R: store.get("plan.R", 14),
   L: store.get("plan.L", 1),
   gFo: store.get("plan.gFo", 40), wFo: store.get("plan.wFo", 8), pFo: store.get("plan.pFo", ["yt", "ig", "tt"]),
-  gLw: store.get("plan.gLw", 15), wLw: store.get("plan.wLw", 8), pLw: store.get("plan.pLw", ["yt", "ig", "tt"])
+  gLw: store.get("plan.gLw", 15), wLw: store.get("plan.wLw", 8), pLw: store.get("plan.pLw", ["yt", "ig", "tt"]),
+  ovA: store.get("plan.ovA", 0), ovZ: store.get("plan.ovZ", null)
 };
-function psave() { ["cats", "per", "weeks", "lwOut", "cv", "K", "F", "R", "L", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw"].forEach(k => store.set("plan." + k, PL[k])); }
+function psave() { ["cats", "per", "weeks", "lwOut", "cv", "K", "F", "R", "L", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw", "ovA", "ovZ"].forEach(k => store.set("plan." + k, PL[k])); }
 
 /* One day of one line, in one case (best | mid | worst). dayIn = days since the creative started. */
 function lineDay(l, dayIn, c) {
@@ -1197,7 +1212,7 @@ function lineDay(l, dayIn, c) {
 function bucketsFor(per) {
   const N = PL.weeks * 7, idx = [], B = [];
   for (let d = 0; d < N; d++) {
-    const ds = md(d), key = per === "month" ? ds.slice(0, 7) : "w" + Math.floor(d / 7);
+    const ds = md(d), key = per === "month" ? ds.slice(0, 7) : per === "day" ? ds : "w" + Math.floor(d / 7);
     if (!B.length || B[B.length - 1].key !== key) B.push({ key, a: ds, z: ds });
     B[B.length - 1].z = ds; idx.push(B.length - 1);
   }
@@ -1281,17 +1296,17 @@ function goalSection(g) {
       ${g === "lw" ? `<div class="card-right">${seg("lwout", LW_OUTS, o)}</div>` : ""}</div>
     <div class="gctl">
       <div class="arow"><span>Platforms</span><div class="pick">${PLATS.map(p => `<button type="button" data-gp="${G.pk}|${p.k}" class="${picked.includes(p.k) ? "on" : ""}" aria-pressed="${picked.includes(p.k)}"><span class="sw" style="background:${p.color}"></span>${p.n}</button>`).join("")}</div></div>
-      <div class="arow"><span>Daily budget</span><input type="range" min="0" max="${G.max}" step="5" value="${B}" data-g="${G.bk}" aria-label="${esc(C.n)} daily budget"><b>${money(B, 0)} a day</b><small>About ${money(B * 30.4, 0)} a month. Tested up to about ${money(testedMax(g), 0)} a day across these platforms.</small></div>
-      <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${esc(C.n)} weeks running"><b>${wk} week${wk > 1 ? "s" : ""}</b><small>${shortDate(PLAN_START)} to ${shortDate(md(wk * 7 - 1))}${wk > PL.weeks ? ". Only the first " + PL.weeks + " weeks are inside the horizon" : ""}</small></div>
+      <div class="arow"><span>Daily budget</span><input type="range" min="0" max="${G.max}" step="5" value="${B}" data-g="${G.bk}" aria-label="${esc(C.n)} daily budget"><b>${money(B, 0)} a day</b><small>${budTxt(B)}</small><small>Tested up to about ${money(testedMax(g), 0)} a day across these platforms.</small></div>
+      <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${esc(C.n)} weeks running"><b>${runTxt(wk)}</b><small>${wk} week${wk > 1 ? "s" : ""}, ${wk * 7} days${wk > PL.weeks ? ". Only the first " + PL.weeks + " weeks are inside the horizon" : ""}</small></div>
     </div>
     <div class="gsplit">${B > 0 && split ? "Goes to: " + split : `<span class="card-sub">${picked.length ? "No budget set." : "Pick at least one platform."}</span>`}</div>
     <div class="gsum">
-      <div><span>Spend over ${inH} week${inH > 1 ? "s" : ""}</span><b>${money(now.s, 0)}</b><small>${money(B * 7, 0)} a week</small></div>
+      <div class="gbud"><span>Spend while it runs</span><div class="pair"><b>${money(B * 7, 0)}<i>a week</i></b><b>${money(B * 30.4, 0)}<i>a month</i></b></div><small>${money(now.s, 0)} in total, ${runTxt(inH)}</small></div>
       <div><span>${esc(LW_OUTS.concat([["fo", "Follows"]]).find(x => x[0] === o)[1])} over ${inH} week${inH > 1 ? "s" : ""}</span><b>${fmtN(now.mid)}</b><small>${fmtN(now.worst)} to ${fmtN(now.best)}${avg ? " · " + cpr(avg) + " each" : ""}</small></div>
       <div><span>Another $10 a day adds</span><b>${dN > 0 ? "+" + fmtN(dN) : "–"}</b><small>${dN > 0 ? cpr(dS / dN) + " each for the extra" + (dS / dN > 1.15 * avg ? ", dearer than the average" : "") : ""}</small></div>
     </div>
     <div class="legend">${PLATS.filter(p => picked.includes(p.k)).map(p => `<span><i style="background:${p.color}"></i>${p.n}</span>`).join("")}<span><i class="ln" style="background:var(--text-3)"></i>worst to best</span></div>
-    <div class="out-grid"><div><div class="pane-title">${esc(cap(UNIT[o]))} per ${PL.per}</div><div class="chart" id="gw-${g}"></div></div>
+    <div class="out-grid"><div><div class="pane-title">${esc(cap(UNIT[o]))} per ${PL.per} <span class="muted">· spending ${PL.per === "week" ? money(B * 7, 0) + " a week" : money(B * 30.4, 0) + " a month"}</span></div><div class="chart" id="gw-${g}"></div></div>
       <div><div class="pane-title">${esc(cap(UNIT[o]))}, running total</div><div class="chart" id="gc-${g}"></div></div></div>
     <details class="tv" data-curve="${g}" ${PL.cv[g] ? "open" : ""}><summary>What more budget buys</summary>
       <div class="pane-title" style="margin-top:10px">${esc(cap(UNIT[o]))} over ${inH} weeks at each daily budget. The flattening is the diminishing return.</div><div class="chart" id="cv-${g}"></div></details>
@@ -1301,6 +1316,21 @@ function goalSection(g) {
   </section>`;
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const budTxt = B => money(B * 7, 0) + " a week · " + money(B * 30.4, 0) + " a month";
+const runTxt = wk => shortDate(PLAN_START) + " to " + shortDate(md(wk * 7 - 1));
+
+/* Results overview: day-level totals between two dates inside the horizon. */
+let OVD = null;
+function ovRange() { const N = PL.weeks * 7, A = Math.max(0, Math.min(PL.ovA || 0, N - 1)), Z = PL.ovZ == null ? N - 1 : Math.max(A, Math.min(PL.ovZ, N - 1)); return [A, Z]; }
+function ovDates(A, Z) { const d = Z - A + 1; return `<b>${shortDate(md(A))}</b><em>to</em><b>${shortDate(md(Z))}</b><span>${d} day${d > 1 ? "s" : ""}${d >= 7 ? " · " + (d / 7 % 1 ? (d / 7).toFixed(1) : d / 7) + " weeks" : ""}</span>`; }
+function ovTiles(A, Z) {
+  const add = (run, k, c) => run ? run.W.slice(A, Z + 1).reduce((t, w) => t + (k === "s" ? w.s : (w.c[c][k] || 0)), 0) : 0;
+  const fo = OVD.fo, lw = OVD.lw, sF = add(fo, "s"), sL = add(lw, "s"), sp = sF + sL, days = Z - A + 1;
+  const outs = POUTS.filter(o => o.k === "fo" ? fo : lw);
+  const tile = o => { const run = o.k === "fo" ? fo : lw, sOf = o.k === "fo" ? sF : sL, m = add(run, o.k, "mid");
+    return `<div class="tile"><div class="tile-label">${o.n}</div><div class="tile-value"><span class="num">${fmtN(m)}</span></div><div class="tile-sub">${fmtN(add(run, o.k, "worst"))} to ${fmtN(add(run, o.k, "best"))}${m > 0 ? " · " + cpr(sOf / m) + " each" : ""}</div></div>`; };
+  return `<div class="tile"><div class="tile-label">Spend</div><div class="tile-value"><span class="num">${money(sp, 0)}</span></div><div class="tile-sub">${money(sp / days * 7, 0)} a week · ${money(sp / days * 30.4, 0)} a month on average${fo && lw ? `<br>Follow goal ${money(sF, 0)} · Live Web ${money(sL, 0)}` : ""}</div></div>` + outs.map(tile).join("");
+}
 function drawGoal(g) {
   const G = GOALS[g], o = outOf(g), R = runPlan(goalLines(g)), W = R.W, BK = R.B, P = W.map((_, i) => i);
   const plats = PLATS.filter(p => PL[G.pk].includes(p.k)), card = $("#gw-" + g).closest(".card"), u = UNIT[o];
@@ -1343,6 +1373,20 @@ function curveChart(el, g) {
   });
 }
 
+function main_ov() {
+  const sl = [...document.querySelectorAll("[data-ov]")]; if (!sl.length) return;
+  const [a, z] = sl, N = PL.weeks * 7;
+  const upd = (moved) => {
+    let A = +a.value, Z = +z.value;
+    if (A > Z) { if (moved === a) z.value = Z = A; else a.value = A = Z; }
+    $("#ovDates").innerHTML = ovDates(A, Z); $("#ovTiles").innerHTML = ovTiles(A, Z);
+    return [A, Z];
+  };
+  sl.forEach(el => {
+    el.oninput = () => upd(el);
+    el.onchange = () => { const [A, Z] = upd(el); PL.ovA = A; PL.ovZ = Z >= N - 1 ? null : Z; psave(); };
+  });
+}
 function renderPlanner() {
   const gs = PL.cats.map(c => GOAL_OF[c]).filter(Boolean);
   const R = runPlan(gs.flatMap(g => goalLines(g)));
@@ -1351,6 +1395,8 @@ function renderPlanner() {
   const tOuts = POUTS.filter(o => o.k === "fo" ? gs.includes("fo") : gs.includes("lw"));
   const spendOf = k => R.lines.filter(L => (k === "fo") === (FMT[L.l.f].cat === "follow")).reduce((t, L) => t + L.s, 0);
   const pcats = [CAT.follow, CAT.liveweb], cset = new Set(PL.cats);
+  OVD = { fo: gs.includes("fo") ? runPlan(goalLines("fo"), "day") : null, lw: gs.includes("lw") ? runPlan(goalLines("lw"), "day") : null };
+  const ovR = ovRange();
   $("#main").innerHTML = `
   <header class="top"><div class="titles"><h1>Budget planner</h1><p>What a budget for follows and the Live Web funnel buys from ${shortDate(PLAN_START)}, priced at what each platform has cost us so far. A projection, not a forecast.</p></div></header>
   <div class="content">
@@ -1360,10 +1406,7 @@ function renderPlanner() {
       <div class="frow"><span class="flabel">Horizon</span>${seg("pweeks", [["4", "4 weeks"], ["8", "8 weeks"], ["13", "3 months"], ["26", "6 months"]], String(PL.weeks))}
         <span class="card-sub">${shortDate(PLAN_START)} to ${shortDate(md(PL.weeks * 7 - 1))}</span></div>
     </div>
-    ${gs.length ? `<div class="tiles five">
-      <div class="tile"><div class="tile-label">Spend, picked categories</div><div class="tile-value"><span class="num">${money(spend, 0)}</span></div><div class="tile-sub">${money(spend / PL.weeks, 0)} a week on average</div></div>
-      ${tOuts.map(o => `<div class="tile"><div class="tile-label">${o.n}</div><div class="tile-value"><span class="num">${fmtN(tot.mid[o.k] || 0)}</span></div><div class="tile-sub">${rangeTxt(tot, o.k)}${(tot.mid[o.k] || 0) > 0 ? " · " + cpr(spendOf(o.k) / tot.mid[o.k]) + " each" : ""}</div></div>`).join("")}
-    </div>` + gs.map(goalSection).join("") : `<div class="card empty"><p>Pick a category above to plan its budget.</p></div>`}
+    ${gs.length ? `` + gs.map(goalSection).join("") : `<div class="card empty"><p>Pick a category above to plan its budget.</p></div>`}
 
     <section class="card">
       <div class="card-head"><h2>Diminishing returns</h2><span class="card-sub">The assumptions that bend the line. Best and worst cases move with them.</span></div>
@@ -1384,8 +1427,20 @@ function renderPlanner() {
         <li>TikTok's worst case uses December's Story + music ad ($0.88 a follow at a rising CPM), against $0.16 to $0.19 for November's formats.</li>
       </ul>
     </section>
+
+    ${gs.length ? `<section class="card" id="ov">
+      <div class="card-head"><h2>Results overview</h2><span class="card-sub">Everything in the picked categories added up between two dates. Mid case, with worst to best underneath.</span></div>
+      <div class="ovrange"><div class="ovdates" id="ovDates">${ovDates(...ovR)}</div>
+        <div class="ovsl">
+          <label><span>Start</span><input type="range" min="0" max="${PL.weeks * 7 - 1}" step="1" value="${ovR[0]}" data-ov="A" aria-label="Start date"></label>
+          <label><span>End</span><input type="range" min="0" max="${PL.weeks * 7 - 1}" step="1" value="${ovR[1]}" data-ov="Z" aria-label="End date"></label>
+          <div class="ovticks"><span>${shortDate(PLAN_START)}</span><span>${shortDate(md(PL.weeks * 7 - 1))}</span></div>
+        </div></div>
+      <div class="tiles five" id="ovTiles">${ovTiles(...ovR)}</div>
+    </section>` : ""}
   </div>`;
   gs.forEach(drawGoal);
+  main_ov();
 
   const main = $("#main");
   main.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => {
@@ -1402,9 +1457,10 @@ function renderPlanner() {
     r.oninput = () => { r.nextElementSibling.textContent = plTxt[r.dataset.pl](+r.value); };
     r.onchange = () => { PL[r.dataset.pl] = +r.value; psave(); render(); restoreFocus('[data-pl="' + r.dataset.pl + '"]'); };
   });
-  const gTxt = (k, v) => k[0] === "g" ? money(v, 0) + " a day" : v + " week" + (v > 1 ? "s" : "");
   main.querySelectorAll("[data-g]").forEach(r => {
-    r.oninput = () => { r.nextElementSibling.textContent = gTxt(r.dataset.g, +r.value); };
+    r.oninput = () => { const v = +r.value, b = r.nextElementSibling, sm = b.nextElementSibling;
+      if (r.dataset.g[0] === "g") { b.textContent = money(v, 0) + " a day"; sm.textContent = budTxt(v); }
+      else { b.textContent = runTxt(v); sm.textContent = v + " week" + (v > 1 ? "s" : "") + ", " + v * 7 + " days"; } };
     r.onchange = () => { PL[r.dataset.g] = +r.value; psave(); render(); restoreFocus('[data-g="' + r.dataset.g + '"]'); };
   });
   main.querySelectorAll("[data-gp]").forEach(b => b.onclick = () => {
