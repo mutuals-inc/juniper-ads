@@ -1187,17 +1187,19 @@ const md = n => addDays(PLAN_START, n);
 /* Opens on the Lean plan (Alec, Dec 15): follows $45 a day on YouTube and Instagram, Live Web $15 a day
    on YouTube only, Dec 15 to Jan 31. The "plan3." prefix drops slider positions saved before that. */
 const PK = "plan3.";
+const REC = { cats: ["follow", "liveweb"], weeks: 8, lwOut: "re", gFo: 45, wFo: 7, pFo: ["yt", "ig"], gLw: 15, wLw: 7, pLw: ["yt"], ovA: 0, ovZ: 47 };
 const PL = {
-  cats: store.get(PK + "cats", ["follow", "liveweb"]),
+  cats: store.get(PK + "cats", REC.cats),
   per: store.get(PK + "per", "week"),
-  weeks: store.get(PK + "weeks", 8),
-  lwOut: store.get(PK + "lwOut", "re"),
+  weeks: store.get(PK + "weeks", REC.weeks),
+  lwOut: store.get(PK + "lwOut", REC.lwOut),
   cv: store.get(PK + "cv", {}),
   K: 0.25, F: 0.15, R: 14, L: 1, /* cost rise per doubling past tested budget, weekly fatigue, creative refresh days, web page lift */
-  gFo: store.get(PK + "gFo", 45), wFo: store.get(PK + "wFo", 7), pFo: store.get(PK + "pFo", ["yt", "ig"]),
-  gLw: store.get(PK + "gLw", 15), wLw: store.get(PK + "wLw", 7), pLw: store.get(PK + "pLw", ["yt"]),
-  ovA: store.get(PK + "ovA", 0), ovZ: store.get(PK + "ovZ", 47)
+  gFo: store.get(PK + "gFo", REC.gFo), wFo: store.get(PK + "wFo", REC.wFo), pFo: store.get(PK + "pFo", REC.pFo),
+  gLw: store.get(PK + "gLw", REC.gLw), wLw: store.get(PK + "wLw", REC.wLw), pLw: store.get(PK + "pLw", REC.pLw),
+  ovA: store.get(PK + "ovA", REC.ovA), ovZ: store.get(PK + "ovZ", REC.ovZ)
 };
+const isRec = () => Object.keys(REC).every(k => JSON.stringify(PL[k]) === JSON.stringify(REC[k]));
 function psave() { ["cats", "per", "weeks", "lwOut", "cv", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw", "ovA", "ovZ"].forEach(k => store.set(PK + k, PL[k])); }
 
 /* One day of one line, in one case (best | mid | worst). dayIn = days since the creative started. */
@@ -1440,6 +1442,8 @@ function renderPlanner() {
     <div class="card filters">
       <div class="frow"><span class="flabel">Categories</span><div class="pick">${pickButtons(pcats, cset, "pcat")}</div>
         <span class="grow"></span><span class="flabel" style="min-width:0">Period</span>${seg("pper", [["week", "Week"], ["month", "Month"]], PL.per)}</div>
+      <div class="frow"><span class="flabel">Budget</span><button type="button" class="btn small" id="pRec" ${isRec() ? "disabled" : ""}>Set recommended budget</button>
+        <span class="card-sub">${isRec() ? "Showing the recommended budget: " : "Recommended: "}follows $45 a day on YouTube and Instagram, Live Web $15 a day on YouTube, Dec 15 to Jan 31.</span></div>
     </div>
     ${gs.length ? `` + gs.map(goalSection).join("") : `<div class="card empty"><p>Pick a category above to plan its budget.</p></div>`}
 
@@ -1460,6 +1464,7 @@ function renderPlanner() {
   main_ov();
 
   const main = $("#main");
+  $("#pRec").onclick = () => { Object.keys(REC).forEach(k => { PL[k] = JSON.parse(JSON.stringify(REC[k])); }); psave(); render(); };
   main.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => {
     const k = b.dataset.pcat; PL.cats = pcats.map(c => c.k).filter(c => c === k ? !cset.has(c) : cset.has(c)); psave(); render();
   });
