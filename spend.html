@@ -644,6 +644,14 @@ details.tv[open] summary { margin-bottom: 8px; }
 .gsum small { color: var(--text-3); font-size: 12px; }
 .controls .seg + .card-sub { margin-left: 8px; }
 @media (max-width: 899px) { .goals { grid-template-columns: minmax(0, 1fr); } .goal + .goal { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: 20px; } }
+.goalcard .card-head > .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; align-self: center; }
+.gctl { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px 28px; margin-bottom: 12px; }
+.gctl .arow { align-content: start; }
+.gctl .arow .pick { grid-column: 1 / -1; }
+.goalcard .gsplit { margin-bottom: 12px; }
+.goalcard .gsum { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
+.card.empty p { margin: 0; color: var(--text-3); }
+@media (max-width: 899px) { .gctl, .goalcard .gsum { grid-template-columns: minmax(0, 1fr); } }
 
 </style>
 </head>
@@ -1154,37 +1162,30 @@ const POUTS = [
   { k: "jo", n: "Discord joins", unit: "join" }
 ];
 const md = n => addDays(PLAN_START, n);
-const PRESETS = {
-  week:    { n: "This week", lines: [["lw-yt", 15, 0, 14], ["yt-skit", 20, 0, 14], ["ig-skit", 10, 0, 14], ["tt-clip", 10, 0, 14], ["yt-md", 10, 3, 7], ["ig-md", 10, 3, 7], ["tt-md", 10, 3, 7]] },
-  lean:    { n: "Lean · $900/mo", lines: [["lw-yt", 12, 0, 30], ["yt-skit", 8, 0, 30], ["ig-skit", 5, 0, 30], ["yt-md", 5, 3, 10], ["ig-md", 5, 3, 10], ["tt-md", 5, 3, 10]] },
-  current: { n: "Current pace · $2,100/mo", lines: [["lw-yt", 15, 0, 30], ["yt-skit", 20, 0, 30], ["ig-skit", 12, 0, 30], ["tt-clip", 10, 0, 30], ["yt-md", 13, 3, 10], ["ig-md", 13, 3, 10], ["tt-md", 13, 3, 10]] },
-  scale:   { n: "Scale-up · $4,200/mo", lines: [["lw-yt", 30, 0, 30], ["yt-skit", 50, 0, 30], ["ig-skit", 25, 0, 30], ["tt-clip", 15, 0, 30], ["yt-md", 20, 3, 10], ["ig-md", 20, 3, 10], ["tt-md", 20, 3, 10]] }
-};
-function presetLines(key) { return PRESETS[key].lines.map(([f, daily, off, days], i) => ({ id: Date.now() + i, on: true, f, daily, start: md(off), days })); }
 const PL = {
-  lines: store.get("plan.lines", null) || presetLines("current"),
+  cats: store.get("plan.cats", ["follow", "liveweb"]),
+  per: store.get("plan.per", "week"),
   weeks: store.get("plan.weeks", 8),
-  out: store.get("plan.out", "fo"),
+  lwOut: store.get("plan.lwOut", "ch"),
+  cv: store.get("plan.cv", {}),
   K: store.get("plan.K", 0.25),
   F: store.get("plan.F", 0.15),
   R: store.get("plan.R", 14),
   L: store.get("plan.L", 1),
-  mode: store.get("plan.mode", "goal"),
   gFo: store.get("plan.gFo", 40), wFo: store.get("plan.wFo", 8), pFo: store.get("plan.pFo", ["yt", "ig", "tt"]),
   gLw: store.get("plan.gLw", 15), wLw: store.get("plan.wLw", 8), pLw: store.get("plan.pLw", ["yt", "ig", "tt"])
 };
-function psave() { ["lines", "weeks", "out", "K", "F", "R", "L", "mode", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw"].forEach(k => store.set("plan." + k, PL[k])); }
+function psave() { ["cats", "per", "weeks", "lwOut", "cv", "K", "F", "R", "L", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw"].forEach(k => store.set("plan." + k, PL[k])); }
 
-/* One day of one line, in one case (best | mid | worst). */
+/* One day of one line, in one case (best | mid | worst). dayIn = days since the creative started. */
 function lineDay(l, dayIn, c) {
   const f = FMT[l.f]; if (!f) return null;
   const K = { best: PL.K * 0.6, mid: PL.K, worst: PL.K * 1.6 }[c];
   const F = { best: PL.F / 3, mid: PL.F, worst: Math.min(1, PL.F * 2.3) }[c];
   const scale = l.daily > f.max ? 1 + K * Math.log2(l.daily / f.max) : 1;
   const age = PL.R > 0 ? dayIn % PL.R : dayIn;
-  const tire = Math.pow(1 + F, age / 7);
-  const unit = f.cost[c] * scale * tire;
-  const o = { s: l.daily, fo: 0, vi: 0, ch: 0, re: 0, jo: 0, scale, tire };
+  const unit = f.cost[c] * scale * Math.pow(1 + F, age / 7);
+  const o = { s: l.daily, fo: 0, vi: 0, ch: 0, re: 0, jo: 0 };
   if (f.cat === "follow") o.fo = l.daily / unit;
   else {
     const i = { worst: 0, mid: 1, best: 2 }[c], lift = c === "mid" ? PL.L : (c === "best" ? PL.L * 1.15 : Math.max(0, PL.L * 0.85));
@@ -1192,18 +1193,30 @@ function lineDay(l, dayIn, c) {
   }
   return o;
 }
-function runPlan(src) {
-  const N = PL.weeks * 7, cases = ["worst", "mid", "best"];
-  const W = Array.from({ length: PL.weeks }, () => ({ s: 0, byP: {}, c: { worst: {}, mid: {}, best: {} } }));
-  const lines = (src || activeLines()).map(l => ({ l, s: 0, c: { worst: {}, mid: {}, best: {} }, overMax: false, outDays: 0 }));
+/* Periods from PLAN_START over the horizon: weeks, or calendar months (first and last may be partial). */
+function bucketsFor(per) {
+  const N = PL.weeks * 7, idx = [], B = [];
+  for (let d = 0; d < N; d++) {
+    const ds = md(d), key = per === "month" ? ds.slice(0, 7) : "w" + Math.floor(d / 7);
+    if (!B.length || B[B.length - 1].key !== key) B.push({ key, a: ds, z: ds });
+    B[B.length - 1].z = ds; idx.push(B.length - 1);
+  }
+  B.forEach((b, i) => {
+    b.label = per === "month" ? MON[Number(b.a.slice(5, 7)) - 1] : shortDate(b.a);
+    b.long = per === "month" ? shortDate(b.a) + " to " + shortDate(b.z) : "Week " + (i + 1) + ": " + shortDate(b.a) + " to " + shortDate(b.z);
+  });
+  return { B, idx };
+}
+function runPlan(src, per) {
+  const { B, idx } = bucketsFor(per || PL.per), N = idx.length, cases = ["worst", "mid", "best"];
+  const W = B.map(() => ({ s: 0, byP: {}, c: { worst: {}, mid: {}, best: {} } }));
+  const lines = src.map(l => ({ l, s: 0, c: { worst: {}, mid: {}, best: {} } }));
   lines.forEach(L => {
     const l = L.l; if (!l.on || !FMT[l.f] || !(l.daily > 0) || !(l.days > 0)) return;
-    const off = Math.round((toD(l.start) - toD(PLAN_START)) / 864e5);
-    for (let k = 0; k < l.days; k++) {
-      const d = off + k; if (d < 0) continue; if (d >= N) { L.outDays++; continue; }
-      const w = Math.floor(d / 7), p = FMT[l.f].p;
+    for (let d = 0; d < Math.min(l.days, N); d++) {
+      const w = idx[d], p = FMT[l.f].p;
       cases.forEach(c => {
-        const o = lineDay(l, k, c);
+        const o = lineDay(l, d, c);
         POUTS.forEach(po => {
           W[w].c[c][po.k] = (W[w].c[c][po.k] || 0) + o[po.k];
           L.c[c][po.k] = (L.c[c][po.k] || 0) + o[po.k];
@@ -1212,22 +1225,23 @@ function runPlan(src) {
       });
       W[w].s += l.daily; L.s += l.daily;
     }
-    L.overMax = l.daily > FMT[l.f].max;
   });
-  return { W, lines };
+  return { W, B, lines };
 }
-const wkLabel = (i, long) => long ? "Week " + (i + 1) + ": " + shortDate(md(i * 7)) + " to " + shortDate(md(i * 7 + 6)) : shortDate(md(i * 7));
 function fmtN(v) { return v >= 100 ? int(v) : (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v > 0 ? v.toFixed(2) : "0"); }
 function rangeTxt(c, k) { return fmtN(c.worst[k] || 0) + " to " + fmtN(c.best[k] || 0); }
 
-
-/* Budget per goal: each goal's daily budget is split across the best tested format on each picked
-   platform, a dollar at a time, to wherever the next dollar buys the most (follows, or chatters for
-   Live Web). Above a format's highest tested budget the cost rise slows that platform down. */
+/* Each goal's daily budget is split across the cheapest tested format on each picked platform,
+   a dollar at a time, to wherever the next dollar buys the most (follows; chatters for Live Web).
+   Above a format's highest tested budget the cost rise slows that platform down. */
 const GOALS = {
-  fo: { n: "Follows", cat: "follow", bk: "gFo", wk: "wFo", pk: "pFo", max: 150, out: "fo", unit: "follows", sub: "Follow-goal ads, on each platform's cheapest tested format." },
-  lw: { n: "Live Web", cat: "liveweb", bk: "gLw", wk: "wLw", pk: "pLw", max: 100, out: "ch", unit: "chatters", sub: "Ads that send people to Juniper's web page. Split to buy the most chatters." }
+  fo: { cat: "follow", bk: "gFo", wk: "wFo", pk: "pFo", max: 150, sub: "Follow-goal ads on each platform's cheapest tested format." },
+  lw: { cat: "liveweb", bk: "gLw", wk: "wLw", pk: "pLw", max: 100, sub: "Ads that send people to Juniper's web page. The budget goes where it buys the most chatters." }
 };
+const GOAL_OF = { follow: "fo", liveweb: "lw" };
+const UNIT = { fo: "follows", vi: "visitors", ch: "chatters", re: "returners", jo: "Discord joins" };
+const LW_OUTS = [["vi", "Web visitors"], ["ch", "Chatters"], ["re", "Returners"], ["jo", "Discord joins"]];
+const outOf = g => g === "fo" ? "fo" : PL.lwOut;
 const BEST = { follow: { yt: "yt-skit", ig: "ig-skit", tt: "tt-clip" }, liveweb: { yt: "lw-yt", ig: "lw-ig", tt: "lw-tt" } };
 function perDay(fk, d) {
   if (d <= 0) return 0;
@@ -1244,158 +1258,142 @@ function alloc(g, B) {
   }
   return a;
 }
-function goalLines(g, B, wk) {
-  const G = GOALS[g], a = alloc(g, B == null ? PL[G.bk] : B), days = (wk == null ? PL[G.wk] : wk) * 7;
-  return Object.entries(a).filter(([, d]) => d > 0).map(([f, d]) => ({ on: true, f, daily: d, start: PLAN_START, days }));
+function goalLines(g, B) {
+  const G = GOALS[g], a = alloc(g, B == null ? PL[G.bk] : B), days = PL[G.wk] * 7;
+  return Object.entries(a).filter(([, d]) => d > 0).map(([f, d]) => ({ on: true, f, daily: d, days }));
 }
-function activeLines() { return PL.mode === "ads" ? PL.lines : [...goalLines("fo"), ...goalLines("lw")]; }
-function goalTotal(g, B) {
-  const R = runPlan(goalLines(g, B)), o = GOALS[g].out, t = { worst: 0, mid: 0, best: 0, s: 0 };
+function goalTotal(g, B, o) {
+  const R = runPlan(goalLines(g, B)), t = { worst: 0, mid: 0, best: 0, s: 0 };
   R.W.forEach(w => { t.s += w.s; ["worst", "mid", "best"].forEach(c => { t[c] += w.c[c][o] || 0; }); });
   return t;
 }
-function goalBlock(g) {
-  const G = GOALS[g], B = PL[G.bk], wk = PL[G.wk], picked = PL[G.pk], a = alloc(g, B);
-  const now = goalTotal(g, B), more = goalTotal(g, B + 10), dN = more.mid - now.mid, dS = more.s - now.s;
-  const tested = Object.keys(a).reduce((t, k) => t + FMT[k].max, 0);
+const testedMax = g => Object.keys(alloc(g, 0)).reduce((t, k) => t + FMT[k].max, 0);
+
+function goalSection(g) {
+  const G = GOALS[g], C = CAT[G.cat], o = outOf(g), B = PL[G.bk], wk = PL[G.wk], picked = PL[G.pk], a = alloc(g, B);
+  const now = goalTotal(g, B, o), more = goalTotal(g, B + 10, o), dN = more.mid - now.mid, dS = more.s - now.s, avg = now.mid > 0 ? now.s / now.mid : 0;
   const split = Object.entries(a).filter(([, d]) => d > 0).map(([k, d]) => { const f = FMT[k];
-    return `<span class="sp"><i style="background:${PLAT[f.p].color}"></i>${PLAT[f.p].n} ${esc(f.cat === "follow" ? f.n.toLowerCase() : "")} <b>${money(d, 0)}</b>/day${d > f.max ? ` <em class="warnline">over the $${f.max} tested</em>` : ""}</span>`; }).join("");
-  return `<div class="goal" data-goal="${g}">
-    <div class="goal-h"><h3>${G.n}</h3><span class="card-sub">${G.sub}</span></div>
-    <div class="arow"><span>Daily budget</span><input type="range" min="0" max="${G.max}" step="5" value="${B}" data-g="${G.bk}" aria-label="${G.n} daily budget"><b>${money(B, 0)} a day</b><small>About ${money(B * 30.4, 0)} a month. Tested so far up to about ${money(tested, 0)} a day across these platforms.</small></div>
-    <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${G.n} weeks running"><b>${wk} week${wk > 1 ? "s" : ""}</b><small>${shortDate(PLAN_START)} to ${shortDate(md(wk * 7 - 1))}${wk > PL.weeks ? ". Past the " + PL.weeks + "-week horizon, so the rest isn't counted" : ""}</small></div>
-    <div class="arow"><span>Platforms</span><div class="pick">${PLATS.map(p => `<button type="button" data-gp="${G.pk}|${p.k}" class="${picked.includes(p.k) ? "on" : ""}" aria-pressed="${picked.includes(p.k)}"><span class="sw" style="background:${p.color}"></span>${p.n}</button>`).join("")}</div></div>
+    return `<span class="sp"><i style="background:${PLAT[f.p].color}"></i>${PLAT[f.p].n}${f.cat === "follow" ? " " + esc(f.n.toLowerCase()) : ""} <b>${money(d, 0)}</b>/day${d > f.max ? ` <em class="warnline">over the $${f.max} tested</em>` : ""}</span>`; }).join("");
+  const inH = Math.min(wk, PL.weeks), outsTbl = g === "fo" ? ["fo"] : LW_OUTS.map(x => x[0]);
+  const R = runPlan(goalLines(g));
+  return `<section class="card goalcard" data-goal="${g}">
+    <div class="card-head"><span class="sw" style="background:${C.color}"></span><h2>${esc(C.n)}</h2><span class="card-sub">${esc(G.sub)}</span>
+      ${g === "lw" ? `<div class="card-right">${seg("lwout", LW_OUTS, o)}</div>` : ""}</div>
+    <div class="gctl">
+      <div class="arow"><span>Platforms</span><div class="pick">${PLATS.map(p => `<button type="button" data-gp="${G.pk}|${p.k}" class="${picked.includes(p.k) ? "on" : ""}" aria-pressed="${picked.includes(p.k)}"><span class="sw" style="background:${p.color}"></span>${p.n}</button>`).join("")}</div></div>
+      <div class="arow"><span>Daily budget</span><input type="range" min="0" max="${G.max}" step="5" value="${B}" data-g="${G.bk}" aria-label="${esc(C.n)} daily budget"><b>${money(B, 0)} a day</b><small>About ${money(B * 30.4, 0)} a month. Tested up to about ${money(testedMax(g), 0)} a day across these platforms.</small></div>
+      <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${esc(C.n)} weeks running"><b>${wk} week${wk > 1 ? "s" : ""}</b><small>${shortDate(PLAN_START)} to ${shortDate(md(wk * 7 - 1))}${wk > PL.weeks ? ". Only the first " + PL.weeks + " weeks are inside the horizon" : ""}</small></div>
+    </div>
     <div class="gsplit">${B > 0 && split ? "Goes to: " + split : `<span class="card-sub">${picked.length ? "No budget set." : "Pick at least one platform."}</span>`}</div>
-    <div class="gsum"><div><span>Over ${Math.min(wk, PL.weeks)} weeks</span><b>${fmtN(now.mid)} ${G.unit}</b><small>${fmtN(now.worst)} to ${fmtN(now.best)}${now.mid > 0 ? " · " + cpr(now.s / now.mid) + " each" : ""}</small></div>
-      <div><span>Another $10 a day adds</span><b>${dN > 0 ? "+" + fmtN(dN) + " " + G.unit : "–"}</b><small>${dN > 0 ? cpr(dS / dN) + " each for the extra" + (now.mid > 0 && dS / dN > 1.15 * now.s / now.mid ? ", dearer than the average" : "") : (picked.length ? "" : "No platform picked")}</small></div></div>
-  </div>`;
+    <div class="gsum">
+      <div><span>Spend over ${inH} week${inH > 1 ? "s" : ""}</span><b>${money(now.s, 0)}</b><small>${money(B * 7, 0)} a week</small></div>
+      <div><span>${esc(LW_OUTS.concat([["fo", "Follows"]]).find(x => x[0] === o)[1])} over ${inH} week${inH > 1 ? "s" : ""}</span><b>${fmtN(now.mid)}</b><small>${fmtN(now.worst)} to ${fmtN(now.best)}${avg ? " · " + cpr(avg) + " each" : ""}</small></div>
+      <div><span>Another $10 a day adds</span><b>${dN > 0 ? "+" + fmtN(dN) : "–"}</b><small>${dN > 0 ? cpr(dS / dN) + " each for the extra" + (dS / dN > 1.15 * avg ? ", dearer than the average" : "") : ""}</small></div>
+    </div>
+    <div class="legend">${PLATS.filter(p => picked.includes(p.k)).map(p => `<span><i style="background:${p.color}"></i>${p.n}</span>`).join("")}<span><i class="ln" style="background:var(--text-3)"></i>worst to best</span></div>
+    <div class="out-grid"><div><div class="pane-title">${esc(cap(UNIT[o]))} per ${PL.per}</div><div class="chart" id="gw-${g}"></div></div>
+      <div><div class="pane-title">${esc(cap(UNIT[o]))}, running total</div><div class="chart" id="gc-${g}"></div></div></div>
+    <details class="tv" data-curve="${g}" ${PL.cv[g] ? "open" : ""}><summary>What more budget buys</summary>
+      <div class="pane-title" style="margin-top:10px">${esc(cap(UNIT[o]))} over ${inH} weeks at each daily budget. The flattening is the diminishing return.</div><div class="chart" id="cv-${g}"></div></details>
+    <details class="tv"><summary>Show as a table</summary><div class="tablewrap"><table class="table"><thead><tr><th>Period</th><th class="num">Spend</th>${outsTbl.map(k => `<th class="num">${esc(cap(UNIT[k]))}</th>`).join("")}</tr></thead><tbody>
+      ${R.W.map((w, i) => `<tr><td>${esc(R.B[i].long)}</td><td class="num">${money(w.s, 0)}</td>${outsTbl.map(k => `<td class="num">${fmtN(w.c.mid[k] || 0)}<small>${rangeTxt(w.c, k)}</small></td>`).join("")}</tr>`).join("")}
+    </tbody></table></div></details>
+  </section>`;
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function drawGoal(g) {
+  const G = GOALS[g], o = outOf(g), R = runPlan(goalLines(g)), W = R.W, BK = R.B, P = W.map((_, i) => i);
+  const plats = PLATS.filter(p => PL[G.pk].includes(p.k)), card = $("#gw-" + g).closest(".card"), u = UNIT[o];
+  stackChart($("#gw-" + g), {
+    period: "plan", periods: P, series: plats, totals: true, h: 230, m: PAIR_M, group: card, aria: u + " per " + PL.per,
+    val: (i, k) => W[i].byP[o + "|" + k] || 0, whisker: i => [W[i].c.worst[o] || 0, W[i].c.best[o] || 0],
+    fmtAxis: v => fmtN(v), fmtTot: v => fmtN(v), label: i => BK[i].label,
+    tip: i => `<div class="tip-chart"><div class="tip-title">${esc(BK[i].long)}</div>` + plats.map(p => tipRow(p.color, p.n, fmtN(W[i].byP[o + "|" + p.k] || 0))).join("") +
+      `<div class="tip-row" style="margin-top:4px;border-top:1px solid #3a3a46;padding-top:4px">Mid<b>${fmtN(W[i].c.mid[o] || 0)} ${u}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${rangeTxt(W[i].c, o)}</b></div><div class="tip-row" style="color:#a9a9b8">Spend<b>${money(W[i].s, 0)}</b></div></div>`
+  });
+  let cw = 0, cm = 0, cb = 0, cs = 0; const cum = W.map(w => { cw += w.c.worst[o] || 0; cm += w.c.mid[o] || 0; cb += w.c.best[o] || 0; cs += w.s; return [cw, cm, cb, cs]; });
+  bandChart($("#gc-" + g), { periods: P, h: 230, m: PAIR_M, group: card, cum, label: i => BK[i].label, aria: u + " running total",
+    tip: i => `<div class="tip-chart"><div class="tip-title">By the end of ${esc(BK[i].long)}</div><div class="tip-row">Mid<b>${fmtN(cum[i][1])} ${u}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${fmtN(cum[i][0])} to ${fmtN(cum[i][2])}</b></div><div class="tip-row" style="color:#a9a9b8">Spend so far<b>${money(cum[i][3], 0)}</b></div></div>` });
+  if (PL.cv[g]) curveChart($("#cv-" + g), g);
 }
 /* Results over the horizon against daily budget, worst-to-best band, with the current budget marked. */
 function curveChart(el, g) {
-  const G = GOALS[g], step = 5, xs = []; for (let b = 0; b <= G.max; b += step) xs.push(b);
-  const pts = xs.map(b => Object.assign({ b }, goalTotal(g, b)));
-  const W = Math.max(300, el.clientWidth || 480), H = 210, m = { t: 14, r: 64, b: 30, l: 52 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const G = GOALS[g], o = outOf(g), u = UNIT[o], xs = []; for (let b = 0; b <= G.max; b += 5) xs.push(b);
+  const pts = xs.map(b => Object.assign({ b }, goalTotal(g, b, o)));
+  const W = Math.max(300, el.clientWidth || 600), H = 210, m = { t: 14, r: 74, b: 30, l: 52 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const hi = Math.max(1, ...pts.map(p => p.best)), st = niceStep(hi, 4), top = Math.ceil(hi / st) * st;
   const x = b => m.l + (b / G.max) * iw, y = v => m.t + ih - (v / top) * ih;
   let s = "";
   for (let v = 0; v <= top + 1e-9; v += st) s += `<line class="${v === 0 ? "base" : "gl"}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmtN(v)}</text>`;
-  const xst = G.max > 100 ? 25 : 20;
-  for (let b = 0; b <= G.max; b += xst) s += `<text x="${x(b)}" y="${H - 10}" text-anchor="middle">$${b}</text>`;
-  const tested = Object.keys(alloc(g, 0)).reduce((t, k) => t + FMT[k].max, 0);
+  for (let b = 0; b <= G.max; b += (G.max > 100 ? 25 : 20)) s += `<text x="${x(b)}" y="${H - 10}" text-anchor="middle">$${b}/day</text>`;
+  const tested = testedMax(g);
   if (tested > 0 && tested < G.max) s += `<line x1="${x(tested)}" x2="${x(tested)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-3)" stroke-dasharray="3 3"/><text x="${x(tested) + 5}" y="${m.t + 10}" style="font-size:10.5px">untested past here</text>`;
   s += `<polygon points="${pts.map(p => x(p.b) + "," + y(p.best)).join(" ")} ${pts.map(p => x(p.b) + "," + y(p.worst)).reverse().join(" ")}" fill="var(--accent)" opacity="0.14"/>`;
   s += `<polyline points="${pts.map(p => x(p.b) + "," + y(p.mid)).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
-  const cur = goalTotal(g, PL[G.bk]), cb = PL[G.bk];
-  s += `<line x1="${x(cb)}" x2="${x(cb)}" y1="${y(cur.mid)}" y2="${m.t + ih}" stroke="var(--accent)" stroke-width="1"/><circle cx="${x(cb)}" cy="${y(cur.mid)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
-  s += `<text class="end" x="${x(cb) + (x(cb) > W - m.r - 70 ? -8 : 8)}" y="${y(cur.mid) - 8}" text-anchor="${x(cb) > W - m.r - 70 ? "end" : "start"}" style="fill:var(--text)">${fmtN(cur.mid)} at $${cb}</text>`;
-  pts.forEach((p, i) => { s += `<rect class="hit" data-i="${i}" x="${x(p.b) - iw / xs.length / 2}" y="${m.t}" width="${iw / (xs.length - 1)}" height="${ih}"/>`; });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(G.n)}: ${G.unit} over the horizon by daily budget">${s}</svg>`;
+  const cb = PL[G.bk], cur = goalTotal(g, cb, o), flip = x(cb) > W - m.r - 90;
+  s += `<line x1="${x(cb)}" x2="${x(cb)}" y1="${y(cur.mid)}" y2="${m.t + ih}" stroke="var(--accent)"/><circle cx="${x(cb)}" cy="${y(cur.mid)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+  s += `<text class="end" x="${x(cb) + (flip ? -8 : 8)}" y="${y(cur.mid) - 8}" text-anchor="${flip ? "end" : "start"}" style="fill:var(--text)">${fmtN(cur.mid)} at $${cb}/day</text>`;
+  const bw = iw / (xs.length - 1);
+  pts.forEach((p, i) => { s += `<rect class="hit" data-i="${i}" x="${x(p.b) - bw / 2}" y="${m.t}" width="${bw}" height="${ih}"/>`; });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(u)} over the horizon by daily budget">${s}</svg>`;
   el.querySelectorAll(".hit").forEach(h => {
     const p = pts[+h.dataset.i];
-    h.addEventListener("mousemove", e => showTip(e, `<div class="tip-chart"><div class="tip-title">${esc(G.n)} at $${p.b} a day</div><div class="tip-row">Mid<b>${fmtN(p.mid)} ${G.unit}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${fmtN(p.worst)} to ${fmtN(p.best)}</b></div><div class="tip-row" style="color:#a9a9b8">Spend<b>${money(p.s, 0)}</b></div>${p.mid > 0 ? `<div class="tip-row" style="color:#a9a9b8">Each<b>${cpr(p.s / p.mid)}</b></div>` : ""}</div>`));
+    h.addEventListener("mousemove", e => showTip(e, `<div class="tip-chart"><div class="tip-title">$${p.b} a day</div><div class="tip-row">Mid<b>${fmtN(p.mid)} ${u}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${fmtN(p.worst)} to ${fmtN(p.best)}</b></div><div class="tip-row" style="color:#a9a9b8">Spend<b>${money(p.s, 0)}</b></div>${p.mid > 0 ? `<div class="tip-row" style="color:#a9a9b8">Each<b>${cpr(p.s / p.mid)}</b></div>` : ""}</div>`));
     h.addEventListener("mouseleave", hideTip);
   });
 }
+
 function renderPlanner() {
-  const R = runPlan(), W = R.W;
+  const gs = PL.cats.map(c => GOAL_OF[c]).filter(Boolean);
+  const R = runPlan(gs.flatMap(g => goalLines(g)));
   const tot = { worst: {}, mid: {}, best: {} }; let spend = 0;
-  W.forEach(w => { spend += w.s; ["worst", "mid", "best"].forEach(c => POUTS.forEach(o => { tot[c][o.k] = (tot[c][o.k] || 0) + (w.c[c][o.k] || 0); })); });
-  const out = POUTS.find(o => o.k === PL.out) || POUTS[0];
-  const fmtOpts = (sel) => PCATS.map(pc => `<optgroup label="${pc.n}">` + FMTS.filter(f => f.cat === pc.k).map(f => `<option value="${f.k}" ${f.k === sel ? "selected" : ""}>${PLAT[f.p].n} · ${esc(f.n)}</option>`).join("") + `</optgroup>`).join("");
-  const lastDay = md(PL.weeks * 7 - 1);
-  const ADS_CARD = PL.mode === "ads" ? `
-    <section class="card">
-      <div class="card-head"><h2>Individual ads</h2><span class="card-sub">One row per ad: format, daily budget, start and days running. For planning specific ads, like untested formats.</span>
-        <div class="card-right"><span class="card-sub">Start from</span><select class="psel" id="preset"><option value="">Preset…</option>${Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.n)}</option>`).join("")}</select></div></div>
-      <div class="tablewrap"><table class="table plan"><thead><tr><th></th><th>Format</th><th class="num">Daily budget</th><th>Starts</th><th class="num">Days</th><th class="num">Spend</th><th class="num">Projected (mid)</th><th></th></tr></thead><tbody>
-      ${R.lines.map((L, i) => { const l = L.l, f = FMT[l.f], key = f && f.cat === "follow" ? "fo" : "ch", unitTxt = key === "fo" ? "follows" : "chatters";
-        const midN = L.c.mid[key] || 0, eff = midN > 0 ? L.s / midN : null;
-        return `<tr class="${l.on ? "" : "off"}" data-row="${i}">
-          <td><button type="button" class="tgl ${l.on ? "on" : ""}" data-act="on" aria-pressed="${l.on}" title="Include this ad"><span class="switch"></span></button></td>
-          <td><span class="pdot" style="background:${f ? PLAT[f.p].color : "var(--border-strong)"}"></span><select class="psel" data-fld="f">${fmtOpts(l.f)}</select><small class="ev">${f ? esc(f.ev) : ""}</small></td>
-          <td class="num"><span class="money-in">$<input type="number" min="0" step="1" value="${l.daily}" data-fld="daily"></span>${L.overMax ? `<small class="warnline">above the $${f.max}/day tested</small>` : ""}</td>
-          <td><input type="date" value="${l.start}" min="${PLAN_START}" data-fld="start"></td>
-          <td class="num"><input type="number" min="1" step="1" value="${l.days}" data-fld="days" class="days">${L.outDays ? `<small class="warnline">${L.outDays} past horizon</small>` : ""}</td>
-          <td class="num">${money(L.s, 0)}</td>
-          <td class="num strong">${l.on ? fmtN(midN) + " " + unitTxt : "–"}${l.on ? `<small>${rangeTxt(L.c, key)}${eff ? " · " + cpr(eff) + " each" : ""}</small>` : ""}</td>
-          <td><button type="button" class="icon-btn" data-act="del" title="Remove this ad" aria-label="Remove this ad"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td></tr>`; }).join("")}
-      </tbody></table></div>
-      <div class="frow"><button type="button" class="btn small" id="addLine">+ Add an ad</button><span class="card-sub">Live Web rows show chatters; their visitors, returners and joins are in the totals below.</span></div>
-    </section>
-` : "";
-  const GOAL_CARD = PL.mode === "ads" ? "" : `
-    <section class="card">
-      <div class="card-head"><h2>Budget per goal</h2><span class="card-sub">Set a daily budget and how long it runs. The page splits it across platforms by what each has cost us.</span></div>
-      <div class="goals">${goalBlock("fo")}${goalBlock("lw")}</div>
-    </section>
-    <section class="card">
-      <div class="card-head"><h2>What more budget buys</h2><span class="card-sub">Results over the horizon at every daily budget. The flattening is the diminishing return.</span></div>
-      <div class="out-grid"><div><div class="pane-title">Follows over ${PL.weeks} weeks, by daily budget</div><div class="chart" id="cvfo"></div></div>
-        <div><div class="pane-title">Live Web chatters over ${PL.weeks} weeks, by daily budget</div><div class="chart" id="cvlw"></div></div></div>
-    </section>
-`;
+  R.W.forEach(w => { spend += w.s; ["worst", "mid", "best"].forEach(c => POUTS.forEach(o => { tot[c][o.k] = (tot[c][o.k] || 0) + (w.c[c][o.k] || 0); })); });
+  const tOuts = POUTS.filter(o => o.k === "fo" ? gs.includes("fo") : gs.includes("lw"));
+  const spendOf = k => R.lines.filter(L => (k === "fo") === (FMT[L.l.f].cat === "follow")).reduce((t, L) => t + L.s, 0);
+  const pcats = [CAT.follow, CAT.liveweb], cset = new Set(PL.cats);
   $("#main").innerHTML = `
-  <header class="top"><div class="titles"><h1>Budget planner</h1><p>What a budget for follows and the Live Web funnel buys from ${shortDate(PLAN_START)}, priced at what each platform has cost us so far. A projection, not a forecast.</p></div>
-    <div class="controls"><span class="card-sub">Plan by</span>${seg("pmode", [["goal", "Budget per goal"], ["ads", "Individual ads"]], PL.mode)}<span class="card-sub">Horizon</span>${seg("pweeks", [["4", "4 weeks"], ["8", "8 weeks"], ["13", "3 months"], ["26", "6 months"]], String(PL.weeks))}</div></header>
+  <header class="top"><div class="titles"><h1>Budget planner</h1><p>What a budget for follows and the Live Web funnel buys from ${shortDate(PLAN_START)}, priced at what each platform has cost us so far. A projection, not a forecast.</p></div></header>
   <div class="content">
-${PL.mode === "ads" ? ADS_CARD : GOAL_CARD}
-
-    <div class="tiles five">
-      <div class="tile"><div class="tile-label">Spend, ${shortDate(PLAN_START)} to ${shortDate(lastDay)}</div><div class="tile-value"><span class="num">${money(spend, 0)}</span></div><div class="tile-sub">${money(spend / PL.weeks, 0)} a week · ${money(spend / (PL.weeks * 7) * 30.4, 0)} a month</div></div>
-      ${POUTS.map(o => `<div class="tile ${PL.out === o.k ? "picked" : ""}"><div class="tile-label">${o.n}</div><div class="tile-value"><span class="num">${fmtN(tot.mid[o.k] || 0)}</span></div><div class="tile-sub">${rangeTxt(tot, o.k)}${(tot.mid[o.k] || 0) > 0 ? " · " + cpr(spendFor(R, o.k) / tot.mid[o.k]) + " each" : ""}</div></div>`).join("")}
+    <div class="card filters">
+      <div class="frow"><span class="flabel">Categories</span><div class="pick">${pickButtons(pcats, cset, "pcat")}</div>
+        <span class="grow"></span><span class="flabel" style="min-width:0">Period</span>${seg("pper", [["week", "Week"], ["month", "Month"]], PL.per)}</div>
+      <div class="frow"><span class="flabel">Horizon</span>${seg("pweeks", [["4", "4 weeks"], ["8", "8 weeks"], ["13", "3 months"], ["26", "6 months"]], String(PL.weeks))}
+        <span class="card-sub">${shortDate(PLAN_START)} to ${shortDate(md(PL.weeks * 7 - 1))}</span></div>
     </div>
-
-    <section class="card">
-      <div class="card-head"><h2>Projected results per week</h2><span class="card-sub">Mid case by platform; the whisker and band run from the worst to the best case.</span>
-        <div class="card-right">${seg("pout", POUTS.map(o => [o.k, o.n]), PL.out)}</div></div>
-      <div class="legend">${PLATS.map(p => `<span><i style="background:${p.color}"></i>${p.n}</span>`).join("")}<span><i class="ln" style="background:var(--text-3)"></i>worst to best</span></div>
-      <div class="out-grid"><div><div class="pane-title">${esc(out.n)} per week</div><div class="chart" id="pw"></div></div>
-        <div><div class="pane-title">${esc(out.n)}, running total</div><div class="chart" id="pc"></div></div></div>
-      <details class="tv"><summary>Show as a table</summary><div class="tablewrap"><table class="table"><thead><tr><th>Week</th><th class="num">Spend</th>${POUTS.map(o => `<th class="num">${o.n}</th>`).join("")}</tr></thead><tbody>
-        ${W.map((w, i) => `<tr><td>${esc(wkLabel(i, true))}</td><td class="num">${money(w.s, 0)}</td>${POUTS.map(o => `<td class="num">${fmtN(w.c.mid[o.k] || 0)}<small>${rangeTxt(w.c, o.k)}</small></td>`).join("")}</tr>`).join("")}
-      </tbody></table></div></details>
-    </section>
+    ${gs.length ? `<div class="tiles five">
+      <div class="tile"><div class="tile-label">Spend, picked categories</div><div class="tile-value"><span class="num">${money(spend, 0)}</span></div><div class="tile-sub">${money(spend / PL.weeks, 0)} a week on average</div></div>
+      ${tOuts.map(o => `<div class="tile"><div class="tile-label">${o.n}</div><div class="tile-value"><span class="num">${fmtN(tot.mid[o.k] || 0)}</span></div><div class="tile-sub">${rangeTxt(tot, o.k)}${(tot.mid[o.k] || 0) > 0 ? " · " + cpr(spendOf(o.k) / tot.mid[o.k]) + " each" : ""}</div></div>`).join("")}
+    </div>` + gs.map(goalSection).join("") : `<div class="card empty"><p>Pick a category above to plan its budget.</p></div>`}
 
     <section class="card">
       <div class="card-head"><h2>Diminishing returns</h2><span class="card-sub">The assumptions that bend the line. Best and worst cases move with them.</span></div>
       <div class="assump">
         <div class="arow"><span>Cost rise above the tested budget</span><input type="range" min="0" max="0.6" step="0.05" value="${PL.K}" data-pl="K"><b>+${Math.round(PL.K * 100)}% per doubling</b>
-          <small>Each doubling of a daily budget past the highest one we've run raises its cost per result by this much. We haven't tested past ~$25 a day.</small></div>
+          <small>Each doubling of a daily budget past the highest one we've run raises its cost per result by this much. We haven't tested past about $25 a day on any platform.</small></div>
         <div class="arow"><span>Ad fatigue</span><input type="range" min="0" max="0.5" step="0.05" value="${PL.F}" data-pl="F"><b>+${Math.round(PL.F * 100)}% a week</b>
-          <small>Cost per result rises this much for each week the same creative runs. Instagram's grid ad lost ~40% of its daily follows in 4 days; YouTube subs and Live Web on YouTube held steady over 4 to 9 days.</small></div>
+          <small>Cost per result rises this much for each week the same creative runs. Instagram's grid ad lost about 40% of its daily follows in 4 days; YouTube subs and Live Web on YouTube held steady over 4 to 9 days.</small></div>
         <div class="arow"><span>New creative every</span>${seg("pR", [["7", "week"], ["14", "2 weeks"], ["28", "4 weeks"], ["0", "never"]], String(PL.R))}
-          <small>A fresh video resets fatigue. Assumes the new one prices like the format's past results.</small></div>
+          <small>A fresh video resets fatigue. Assumes the new one prices like the platform's past results.</small></div>
         <div class="arow"><span>Web page lift (version B)</span><input type="range" min="0.5" max="2" step="0.1" value="${PL.L}" data-pl="L"><b>${PL.L.toFixed(1)}×</b>
-          <small>Multiplies the chat, return and join rates of every Live Web row. 1.0× = last week's text-chat page. Set it once the 3D + voice A/B has a read.</small></div>
+          <small>Multiplies the Live Web chat, return and join rates. 1.0× = last week's text-chat page. Set it once the 3D + voice A/B has a read.</small></div>
       </div>
       <ul class="notes">
+        <li>Prices per platform: YouTube skit subs $0.07 to $0.20 (mid $0.09), Instagram skit follows $0.11 to $0.35 (mid $0.14), TikTok stream-clip follows $0.13 to $0.90 (mid $0.16). Live Web visitors: YouTube $0.08, Instagram $0.09, TikTok $0.17.</li>
         <li>Returners and joins lag: people who visited in the last days of the data haven't had time to come back, so these rates are likely low.</li>
         <li>Instagram follows were read by hand in Ads Manager. Live Web on Instagram and TikTok rests on very few chatters, returners and joins.</li>
         <li>TikTok's worst case uses December's Story + music ad ($0.88 a follow at a rising CPM), against $0.16 to $0.19 for November's formats.</li>
       </ul>
     </section>
   </div>`;
-
-  const P = W.map((_, i) => i);
-  const plats = PLATS;
-  const tipW = i => { const w = W[i]; return `<div class="tip-chart"><div class="tip-title">${esc(wkLabel(i, true))}</div>` +
-    plats.map(p => tipRow(p.color, p.n, fmtN(w.byP[out.k + "|" + p.k] || 0))).join("") +
-    `<div class="tip-row" style="margin-top:4px;border-top:1px solid #3a3a46;padding-top:4px">Mid<b>${fmtN(w.c.mid[out.k] || 0)}</b></div>` +
-    `<div class="tip-row" style="color:#a9a9b8">Worst to best<b>${rangeTxt(w.c, out.k)}</b></div><div class="tip-row" style="color:#a9a9b8">Spend<b>${money(w.s, 0)}</b></div></div>`; };
-  const card = $("#pw").closest(".card");
-  stackChart($("#pw"), {
-    period: "plan", periods: P, series: plats, totals: true, h: 240, m: PAIR_M, group: card, aria: out.n + " per week",
-    val: (i, k) => W[i].byP[out.k + "|" + k] || 0, whisker: i => [W[i].c.worst[out.k] || 0, W[i].c.best[out.k] || 0],
-    fmtAxis: v => fmtN(v), fmtTot: v => fmtN(v), tip: i => tipW(i), label: i => wkLabel(i)
-  });
-  let cw = 0, cm = 0, cb = 0; const cum = W.map(w => { cw += w.c.worst[out.k] || 0; cm += w.c.mid[out.k] || 0; cb += w.c.best[out.k] || 0; return [cw, cm, cb]; });
-  bandChart($("#pc"), { periods: P, h: 240, m: PAIR_M, group: card, cum, label: i => wkLabel(i), aria: out.n + " running total",
-    tip: i => `<div class="tip-chart"><div class="tip-title">By the end of ${esc(wkLabel(i, true))}</div><div class="tip-row">Mid<b>${fmtN(cum[i][1])}</b></div><div class="tip-row" style="color:#a9a9b8">Worst to best<b>${fmtN(cum[i][0])} to ${fmtN(cum[i][2])}</b></div><div class="tip-row" style="color:#a9a9b8">Spend so far<b>${money(W.slice(0, i + 1).reduce((t, w) => t + w.s, 0), 0)}</b></div></div>` });
+  gs.forEach(drawGoal);
 
   const main = $("#main");
+  main.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => {
+    const k = b.dataset.pcat; PL.cats = pcats.map(c => c.k).filter(c => c === k ? !cset.has(c) : cset.has(c)); psave(); render();
+  });
   main.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => {
     const k = b.dataset.seg, v = b.dataset.v;
-    if (k === "pmode") PL.mode = v; else if (k === "pweeks") PL.weeks = +v; else if (k === "pout") PL.out = v; else if (k === "pR") PL.R = +v;
+    if (k === "pper") PL.per = v; else if (k === "pweeks") PL.weeks = +v; else if (k === "lwout") PL.lwOut = v; else if (k === "pR") PL.R = +v;
     psave(); render();
   });
   const plTxt = { K: v => "+" + Math.round(v * 100) + "% per doubling", F: v => "+" + Math.round(v * 100) + "% a week", L: v => v.toFixed(1) + "×" };
@@ -1403,14 +1401,6 @@ ${PL.mode === "ads" ? ADS_CARD : GOAL_CARD}
     r.setAttribute("aria-label", r.closest(".arow").querySelector("span").textContent);
     r.oninput = () => { r.nextElementSibling.textContent = plTxt[r.dataset.pl](+r.value); };
     r.onchange = () => { PL[r.dataset.pl] = +r.value; psave(); render(); restoreFocus('[data-pl="' + r.dataset.pl + '"]'); };
-  });
-  main.querySelectorAll("tr[data-row]").forEach(tr => {
-    const l = PL.lines[+tr.dataset.row];
-    tr.querySelectorAll("[data-fld]").forEach(inp => inp.onchange = () => {
-      const k = inp.dataset.fld; l[k] = (k === "daily" || k === "days") ? Math.max(0, +inp.value || 0) : inp.value; psave(); render();
-    });
-    tr.querySelector('[data-act="on"]').onclick = () => { l.on = !l.on; psave(); render(); };
-    tr.querySelector('[data-act="del"]').onclick = () => { PL.lines.splice(+tr.dataset.row, 1); psave(); render(); };
   });
   const gTxt = (k, v) => k[0] === "g" ? money(v, 0) + " a day" : v + " week" + (v > 1 ? "s" : "");
   main.querySelectorAll("[data-g]").forEach(r => {
@@ -1421,11 +1411,10 @@ ${PL.mode === "ads" ? ADS_CARD : GOAL_CARD}
     const [k, p] = b.dataset.gp.split("|"), cur = new Set(PL[k]); cur.has(p) ? cur.delete(p) : cur.add(p);
     PL[k] = PLATS.map(x => x.k).filter(x => cur.has(x)); psave(); render();
   });
-  if ($("#cvfo")) { curveChart($("#cvfo"), "fo"); curveChart($("#cvlw"), "lw"); }
-  if ($("#addLine")) $("#addLine").onclick = () => { PL.lines.push({ id: Date.now(), on: true, f: "yt-skit", daily: 10, start: PLAN_START, days: 14 }); psave(); render(); };
-  if ($("#preset")) $("#preset").onchange = e => { if (!e.target.value) return; PL.lines = presetLines(e.target.value); psave(); render(); };
+  main.querySelectorAll("details[data-curve]").forEach(d => d.ontoggle = () => {
+    const g = d.dataset.curve; PL.cv = Object.assign({}, PL.cv, { [g]: d.open }); psave(); if (d.open) curveChart($("#cv-" + g), g);
+  });
 }
-function spendFor(R, k) { return R.lines.filter(L => L.l.on && FMT[L.l.f] && (k === "fo" ? FMT[L.l.f].cat === "follow" : FMT[L.l.f].cat === "liveweb")).reduce((t, L) => t + L.s, 0); }
 function restoreFocus(sel) { const el = document.querySelector(sel); if (el) el.focus(); }
 
 /* Running total: mid line over a worst-to-best band. */
