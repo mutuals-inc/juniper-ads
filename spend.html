@@ -666,6 +666,11 @@ details.tv[open] summary { margin-bottom: 8px; }
 .ovsl input[type=range] { width: 100%; accent-color: var(--accent); }
 .ovticks { display: flex; justify-content: space-between; padding-left: 54px; font-size: 11.5px; color: var(--text-3); }
 @media (max-width: 899px) { #ov .ovrange { grid-template-columns: minmax(0, 1fr); } }
+.ovgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.ovspend, .ovres { display: grid; gap: 12px; }
+.ovres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tile.spend { background: var(--hover); }
+@media (max-width: 899px) { .ovgrid { grid-template-columns: minmax(0, 1fr); } }
 
 </style>
 </head>
@@ -1182,15 +1187,12 @@ const PL = {
   weeks: store.get("plan.weeks", 8),
   lwOut: store.get("plan.lwOut", "ch"),
   cv: store.get("plan.cv", {}),
-  K: store.get("plan.K", 0.25),
-  F: store.get("plan.F", 0.15),
-  R: store.get("plan.R", 14),
-  L: store.get("plan.L", 1),
+  K: 0.25, F: 0.15, R: 14, L: 1, /* cost rise per doubling past tested budget, weekly fatigue, creative refresh days, web page lift */
   gFo: store.get("plan.gFo", 40), wFo: store.get("plan.wFo", 8), pFo: store.get("plan.pFo", ["yt", "ig", "tt"]),
   gLw: store.get("plan.gLw", 15), wLw: store.get("plan.wLw", 8), pLw: store.get("plan.pLw", ["yt", "ig", "tt"]),
   ovA: store.get("plan.ovA", 0), ovZ: store.get("plan.ovZ", null)
 };
-function psave() { ["cats", "per", "weeks", "lwOut", "cv", "K", "F", "R", "L", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw", "ovA", "ovZ"].forEach(k => store.set("plan." + k, PL[k])); }
+function psave() { ["cats", "per", "weeks", "lwOut", "cv", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw", "ovA", "ovZ"].forEach(k => store.set("plan." + k, PL[k])); }
 
 /* One day of one line, in one case (best | mid | worst). dayIn = days since the creative started. */
 function lineDay(l, dayIn, c) {
@@ -1329,7 +1331,13 @@ function ovTiles(A, Z) {
   const outs = POUTS.filter(o => o.k === "fo" ? fo : lw);
   const tile = o => { const run = o.k === "fo" ? fo : lw, sOf = o.k === "fo" ? sF : sL, m = add(run, o.k, "mid");
     return `<div class="tile"><div class="tile-label">${o.n}</div><div class="tile-value"><span class="num">${fmtN(m)}</span></div><div class="tile-sub">${fmtN(add(run, o.k, "worst"))} to ${fmtN(add(run, o.k, "best"))}${m > 0 ? " · " + cpr(sOf / m) + " each" : ""}</div></div>`; };
-  return `<div class="tile"><div class="tile-label">Spend</div><div class="tile-value"><span class="num">${money(sp, 0)}</span></div><div class="tile-sub">${money(sp / days * 7, 0)} a week · ${money(sp / days * 30.4, 0)} a month on average${fo && lw ? `<br>Follow goal ${money(sF, 0)} · Live Web ${money(sL, 0)}` : ""}</div></div>` + outs.map(tile).join("");
+  const both = fo && lw, splitTxt = f => both ? `Follow goal ${money(sF * f, 0)} · Live Web ${money(sL * f, 0)}` : "";
+  const sTile = (lab, v, sub) => `<div class="tile spend"><div class="tile-label">${lab}</div><div class="tile-value"><span class="num">${money(v, 0)}</span></div><div class="tile-sub">${sub}</div></div>`;
+  return `<div class="ovspend">` +
+    sTile("Spend, total", sp, both ? splitTxt(1) : days + " days") +
+    sTile("Spend per week", sp / days * 7, splitTxt(7 / days) || "Average over these dates") +
+    sTile("Spend per month", sp / days * 30.4, splitTxt(30.4 / days) || "Average over these dates") +
+    `</div><div class="ovres">` + outs.map(tile).join("") + `</div>`;
 }
 function drawGoal(g) {
   const G = GOALS[g], o = outOf(g), R = runPlan(goalLines(g)), W = R.W, BK = R.B, P = W.map((_, i) => i);
@@ -1398,7 +1406,7 @@ function renderPlanner() {
   OVD = { fo: gs.includes("fo") ? runPlan(goalLines("fo"), "day") : null, lw: gs.includes("lw") ? runPlan(goalLines("lw"), "day") : null };
   const ovR = ovRange();
   $("#main").innerHTML = `
-  <header class="top"><div class="titles"><h1>Budget planner</h1><p>What a budget for follows and the Live Web funnel buys from ${shortDate(PLAN_START)}, priced at what each platform has cost us so far. A projection, not a forecast.</p></div></header>
+  <header class="top"><div class="titles"><h1>Budget planner</h1><p>What a budget for follows and the Live Web funnel buys from ${shortDate(PLAN_START)}, priced at what each platform has cost us so far, with costs rising past the budgets we've tested and as a video ages. A projection, not a forecast.</p></div></header>
   <div class="content">
     <div class="card filters">
       <div class="frow"><span class="flabel">Categories</span><div class="pick">${pickButtons(pcats, cset, "pcat")}</div>
@@ -1408,25 +1416,6 @@ function renderPlanner() {
     </div>
     ${gs.length ? `` + gs.map(goalSection).join("") : `<div class="card empty"><p>Pick a category above to plan its budget.</p></div>`}
 
-    <section class="card">
-      <div class="card-head"><h2>Diminishing returns</h2><span class="card-sub">The assumptions that bend the line. Best and worst cases move with them.</span></div>
-      <div class="assump">
-        <div class="arow"><span>Cost rise above the tested budget</span><input type="range" min="0" max="0.6" step="0.05" value="${PL.K}" data-pl="K"><b>+${Math.round(PL.K * 100)}% per doubling</b>
-          <small>Each doubling of a daily budget past the highest one we've run raises its cost per result by this much. We haven't tested past about $25 a day on any platform.</small></div>
-        <div class="arow"><span>Ad fatigue</span><input type="range" min="0" max="0.5" step="0.05" value="${PL.F}" data-pl="F"><b>+${Math.round(PL.F * 100)}% a week</b>
-          <small>Cost per result rises this much for each week the same creative runs. Instagram's grid ad lost about 40% of its daily follows in 4 days; YouTube subs and Live Web on YouTube held steady over 4 to 9 days.</small></div>
-        <div class="arow"><span>New creative every</span>${seg("pR", [["7", "week"], ["14", "2 weeks"], ["28", "4 weeks"], ["0", "never"]], String(PL.R))}
-          <small>A fresh video resets fatigue. Assumes the new one prices like the platform's past results.</small></div>
-        <div class="arow"><span>Web page lift (version B)</span><input type="range" min="0.5" max="2" step="0.1" value="${PL.L}" data-pl="L"><b>${PL.L.toFixed(1)}×</b>
-          <small>Multiplies the Live Web chat, return and join rates. 1.0× = last week's text-chat page. Set it once the 3D + voice A/B has a read.</small></div>
-      </div>
-      <ul class="notes">
-        <li>Prices per platform: YouTube skit subs $0.07 to $0.20 (mid $0.09), Instagram skit follows $0.11 to $0.35 (mid $0.14), TikTok stream-clip follows $0.13 to $0.90 (mid $0.16). Live Web visitors: YouTube $0.08, Instagram $0.09, TikTok $0.17.</li>
-        <li>Returners and joins lag: people who visited in the last days of the data haven't had time to come back, so these rates are likely low.</li>
-        <li>Instagram follows were read by hand in Ads Manager. Live Web on Instagram and TikTok rests on very few chatters, returners and joins.</li>
-        <li>TikTok's worst case uses December's Story + music ad ($0.88 a follow at a rising CPM), against $0.16 to $0.19 for November's formats.</li>
-      </ul>
-    </section>
 
     ${gs.length ? `<section class="card" id="ov">
       <div class="card-head"><h2>Results overview</h2><span class="card-sub">Everything in the picked categories added up between two dates. Mid case, with worst to best underneath.</span></div>
@@ -1436,7 +1425,7 @@ function renderPlanner() {
           <label><span>End</span><input type="range" min="0" max="${PL.weeks * 7 - 1}" step="1" value="${ovR[1]}" data-ov="Z" aria-label="End date"></label>
           <div class="ovticks"><span>${shortDate(PLAN_START)}</span><span>${shortDate(md(PL.weeks * 7 - 1))}</span></div>
         </div></div>
-      <div class="tiles five" id="ovTiles">${ovTiles(...ovR)}</div>
+      <div class="ovgrid" id="ovTiles">${ovTiles(...ovR)}</div>
     </section>` : ""}
   </div>`;
   gs.forEach(drawGoal);
@@ -1448,14 +1437,8 @@ function renderPlanner() {
   });
   main.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => {
     const k = b.dataset.seg, v = b.dataset.v;
-    if (k === "pper") PL.per = v; else if (k === "pweeks") PL.weeks = +v; else if (k === "lwout") PL.lwOut = v; else if (k === "pR") PL.R = +v;
+    if (k === "pper") PL.per = v; else if (k === "pweeks") PL.weeks = +v; else if (k === "lwout") PL.lwOut = v;
     psave(); render();
-  });
-  const plTxt = { K: v => "+" + Math.round(v * 100) + "% per doubling", F: v => "+" + Math.round(v * 100) + "% a week", L: v => v.toFixed(1) + "×" };
-  main.querySelectorAll("[data-pl]").forEach(r => {
-    r.setAttribute("aria-label", r.closest(".arow").querySelector("span").textContent);
-    r.oninput = () => { r.nextElementSibling.textContent = plTxt[r.dataset.pl](+r.value); };
-    r.onchange = () => { PL[r.dataset.pl] = +r.value; psave(); render(); restoreFocus('[data-pl="' + r.dataset.pl + '"]'); };
   });
   main.querySelectorAll("[data-g]").forEach(r => {
     r.oninput = () => { const v = +r.value, b = r.nextElementSibling, sm = b.nextElementSibling;
