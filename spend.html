@@ -674,6 +674,10 @@ details.tv[open] summary { margin-bottom: 8px; }
 .extnote { font-size: 12.5px; line-height: 1.5; color: var(--text-2, var(--text)); background: color-mix(in srgb, var(--warn) 9%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); border-radius: 9px; padding: 9px 12px; margin-bottom: 12px; }
 .extnote b { font-weight: 600; }
 .extnote.ok { background: var(--hover); border-color: var(--border); color: var(--text-3); }
+/* planner: recommended budget button, purple while the planner shows it */
+.btn.recbtn { margin-right: 6px; }
+.btn.recbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: none; }
+.btn.recbtn.on:hover { background: var(--accent); }
 
 </style>
 </head>
@@ -1441,9 +1445,9 @@ function renderPlanner() {
   <div class="content">
     <div class="card filters">
       <div class="frow"><span class="flabel">Categories</span><div class="pick">${pickButtons(pcats, cset, "pcat")}</div>
-        <span class="grow"></span><span class="flabel" style="min-width:0">Period</span>${seg("pper", [["week", "Week"], ["month", "Month"]], PL.per)}</div>
-      <div class="frow"><span class="flabel">Budget</span><button type="button" class="btn small" id="pRec" ${isRec() ? "disabled" : ""}>Set recommended budget</button>
-        <span class="card-sub">${isRec() ? "Showing the recommended budget: " : "Recommended: "}follows $45 a day on YouTube and Instagram, Live Web $15 a day on YouTube, Dec 15 to Jan 31.</span></div>
+        <span class="grow"></span><button type="button" class="btn small recbtn${isRec() ? " on" : ""}" id="pRec" aria-pressed="${isRec()}"
+          title="Follows $45 a day on YouTube and Instagram, Live Web $15 a day on YouTube, Dec 15 to Jan 31">${isRec() ? "Recommended budget" : "Set recommended budget"}</button>
+        <span class="flabel" style="min-width:0">Period</span>${seg("pper", [["week", "Week"], ["month", "Month"]], PL.per)}</div>
     </div>
     ${gs.length ? `` + gs.map(goalSection).join("") : `<div class="card empty"><p>Pick a category above to plan its budget.</p></div>`}
 
