@@ -851,7 +851,7 @@ function stackChart(el, cfg) {
       const [lo, hi] = wk[i]; labTop = Math.max(tot[i], hi);
       g += `<line x1="${cx}" x2="${cx}" y1="${y(lo)}" y2="${y(hi)}" stroke="var(--text-3)" stroke-width="1.5"/><line x1="${cx - 5}" x2="${cx + 5}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--text-3)" stroke-width="1.5"/><line x1="${cx - 5}" x2="${cx + 5}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--text-3)" stroke-width="1.5"/>`;
     }
-    if (cfg.totals && tot[i] > 0) g += `<text class="tot" x="${cx}" y="${y(labTop) - 6}" text-anchor="middle">${cfg.fmtTot(tot[i])}</text>`;
+    if (cfg.totals && tot[i] > 0 && (band >= 40 || i % Math.ceil(40 / band) === 0)) g += `<text class="tot" x="${cx}" y="${y(labTop) - 6}" text-anchor="middle">${cfg.fmtTot(tot[i])}</text>`;
     g += `<rect class="hit" data-i="${i}" x="${m.l + band * i}" y="${m.t - 16}" width="${band}" height="${ih + 16}"/>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.aria)}">${g}</svg>`;
@@ -1211,8 +1211,8 @@ function lineDay(l, dayIn, c) {
   return o;
 }
 /* Periods from PLAN_START over the horizon: weeks, or calendar months (first and last may be partial). */
-function bucketsFor(per) {
-  const N = PL.weeks * 7, idx = [], B = [];
+function bucketsFor(per, days) {
+  const N = days || PL.weeks * 7, idx = [], B = [];
   for (let d = 0; d < N; d++) {
     const ds = md(d), key = per === "month" ? ds.slice(0, 7) : per === "day" ? ds : "w" + Math.floor(d / 7);
     if (!B.length || B[B.length - 1].key !== key) B.push({ key, a: ds, z: ds });
@@ -1220,12 +1220,12 @@ function bucketsFor(per) {
   }
   B.forEach((b, i) => {
     b.label = per === "month" ? MON[Number(b.a.slice(5, 7)) - 1] : shortDate(b.a);
-    b.long = per === "month" ? shortDate(b.a) + " to " + shortDate(b.z) : "Week " + (i + 1) + ": " + shortDate(b.a) + " to " + shortDate(b.z);
+    b.long = per === "month" ? (b.a === b.z ? shortDate(b.a) : shortDate(b.a) + " to " + shortDate(b.z)) : "Week " + (i + 1) + ": " + shortDate(b.a) + " to " + shortDate(b.z);
   });
   return { B, idx };
 }
-function runPlan(src, per) {
-  const { B, idx } = bucketsFor(per || PL.per), N = idx.length, cases = ["worst", "mid", "best"];
+function runPlan(src, per, days) {
+  const { B, idx } = bucketsFor(per || PL.per, days), N = idx.length, cases = ["worst", "mid", "best"];
   const W = B.map(() => ({ s: 0, byP: {}, c: { worst: {}, mid: {}, best: {} } }));
   const lines = src.map(l => ({ l, s: 0, c: { worst: {}, mid: {}, best: {} } }));
   lines.forEach(L => {
@@ -1280,7 +1280,7 @@ function goalLines(g, B) {
   return Object.entries(a).filter(([, d]) => d > 0).map(([f, d]) => ({ on: true, f, daily: d, days }));
 }
 function goalTotal(g, B, o) {
-  const R = runPlan(goalLines(g, B)), t = { worst: 0, mid: 0, best: 0, s: 0 };
+  const R = runPlan(goalLines(g, B), "week", PL[GOALS[g].wk] * 7), t = { worst: 0, mid: 0, best: 0, s: 0 };
   R.W.forEach(w => { t.s += w.s; ["worst", "mid", "best"].forEach(c => { t[c] += w.c[c][o] || 0; }); });
   return t;
 }
@@ -1291,15 +1291,15 @@ function goalSection(g) {
   const now = goalTotal(g, B, o), more = goalTotal(g, B + 10, o), dN = more.mid - now.mid, dS = more.s - now.s, avg = now.mid > 0 ? now.s / now.mid : 0;
   const split = Object.entries(a).filter(([, d]) => d > 0).map(([k, d]) => { const f = FMT[k];
     return `<span class="sp"><i style="background:${PLAT[f.p].color}"></i>${PLAT[f.p].n}${f.cat === "follow" ? " " + esc(f.n.toLowerCase()) : ""} <b>${money(d, 0)}</b>/day${d > f.max ? ` <em class="warnline">over the $${f.max} tested</em>` : ""}</span>`; }).join("");
-  const inH = Math.min(wk, PL.weeks), outsTbl = g === "fo" ? ["fo"] : LW_OUTS.map(x => x[0]);
-  const R = runPlan(goalLines(g));
+  const inH = wk, outsTbl = g === "fo" ? ["fo"] : LW_OUTS.map(x => x[0]);
+  const R = runPlan(goalLines(g), PL.per, wk * 7);
   return `<section class="card goalcard" data-goal="${g}">
     <div class="card-head"><span class="sw" style="background:${C.color}"></span><h2>${esc(C.n)}</h2><span class="card-sub">${esc(G.sub)}</span>
       ${g === "lw" ? `<div class="card-right">${seg("lwout", LW_OUTS, o)}</div>` : ""}</div>
     <div class="gctl">
       <div class="arow"><span>Platforms</span><div class="pick">${PLATS.map(p => `<button type="button" data-gp="${G.pk}|${p.k}" class="${picked.includes(p.k) ? "on" : ""}" aria-pressed="${picked.includes(p.k)}"><span class="sw" style="background:${p.color}"></span>${p.n}</button>`).join("")}</div></div>
       <div class="arow"><span>Daily budget</span><input type="range" min="0" max="${G.max}" step="5" value="${B}" data-g="${G.bk}" aria-label="${esc(C.n)} daily budget"><b>${money(B, 0)} a day</b><small>${budTxt(B)}</small><small>Tested up to about ${money(testedMax(g), 0)} a day across these platforms.</small></div>
-      <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${esc(C.n)} weeks running"><b>${runTxt(wk)}</b><small>${wk} week${wk > 1 ? "s" : ""}, ${wk * 7} days${wk > PL.weeks ? ". Only the first " + PL.weeks + " weeks are inside the horizon" : ""}</small></div>
+      <div class="arow"><span>Runs for</span><input type="range" min="1" max="26" step="1" value="${wk}" data-g="${G.wk}" aria-label="${esc(C.n)} weeks running"><b>${runTxt(wk)}</b><small>${wk} week${wk > 1 ? "s" : ""}, ${wk * 7} days</small></div>
     </div>
     <div class="gsplit">${B > 0 && split ? "Goes to: " + split : `<span class="card-sub">${picked.length ? "No budget set." : "Pick at least one platform."}</span>`}</div>
     <div class="gsum">
@@ -1340,7 +1340,7 @@ function ovTiles(A, Z) {
     `</div><div class="ovres">` + outs.map(tile).join("") + `</div>`;
 }
 function drawGoal(g) {
-  const G = GOALS[g], o = outOf(g), R = runPlan(goalLines(g)), W = R.W, BK = R.B, P = W.map((_, i) => i);
+  const G = GOALS[g], o = outOf(g), R = runPlan(goalLines(g), PL.per, PL[G.wk] * 7), W = R.W, BK = R.B, P = W.map((_, i) => i);
   const plats = PLATS.filter(p => PL[G.pk].includes(p.k)), card = $("#gw-" + g).closest(".card"), u = UNIT[o];
   stackChart($("#gw-" + g), {
     period: "plan", periods: P, series: plats, totals: true, h: 230, m: PAIR_M, group: card, aria: u + " per " + PL.per,
@@ -1411,14 +1411,13 @@ function renderPlanner() {
     <div class="card filters">
       <div class="frow"><span class="flabel">Categories</span><div class="pick">${pickButtons(pcats, cset, "pcat")}</div>
         <span class="grow"></span><span class="flabel" style="min-width:0">Period</span>${seg("pper", [["week", "Week"], ["month", "Month"]], PL.per)}</div>
-      <div class="frow"><span class="flabel">Horizon</span>${seg("pweeks", [["4", "4 weeks"], ["8", "8 weeks"], ["13", "3 months"], ["26", "6 months"]], String(PL.weeks))}
-        <span class="card-sub">${shortDate(PLAN_START)} to ${shortDate(md(PL.weeks * 7 - 1))}</span></div>
     </div>
     ${gs.length ? `` + gs.map(goalSection).join("") : `<div class="card empty"><p>Pick a category above to plan its budget.</p></div>`}
 
 
     ${gs.length ? `<section class="card" id="ov">
-      <div class="card-head"><h2>Results overview</h2><span class="card-sub">Everything in the picked categories added up between two dates. Mid case, with worst to best underneath.</span></div>
+      <div class="card-head"><h2>Results overview</h2><span class="card-sub">Everything in the picked categories added up between two dates. Mid case, with worst to best underneath.</span>
+        <div class="card-right"><span class="card-sub">Slider range</span>${seg("pweeks", [["4", "4 weeks"], ["8", "8 weeks"], ["13", "3 months"], ["26", "6 months"]], String(PL.weeks))}</div></div>
       <div class="ovrange"><div class="ovdates" id="ovDates">${ovDates(...ovR)}</div>
         <div class="ovsl">
           <label><span>Start</span><input type="range" min="0" max="${PL.weeks * 7 - 1}" step="1" value="${ovR[0]}" data-ov="A" aria-label="Start date"></label>
