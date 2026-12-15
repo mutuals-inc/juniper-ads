@@ -674,6 +674,27 @@ details.tv[open] summary { margin-bottom: 8px; }
 .extnote { font-size: 12.5px; line-height: 1.5; color: var(--text-2, var(--text)); background: color-mix(in srgb, var(--warn) 9%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); border-radius: 9px; padding: 9px 12px; margin-bottom: 12px; }
 .extnote b { font-weight: 600; }
 .extnote.ok { background: var(--hover); border-color: var(--border); color: var(--text-3); }
+/* recommended rollout */
+.rollout .ro-why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.rollout .ro-why > div { padding: 12px 14px; border-radius: 10px; background: var(--hover); }
+.rollout .ro-why b { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.rollout .ro-why span { font-size: 13px; color: var(--text-2); line-height: 1.45; }
+.phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.phase { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.phase .ph-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.phase .ph-top b { font-size: 14px; font-weight: 600; }
+.phase .ph-top span { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.phase .ph-day { font-size: 13px; color: var(--text-3); }
+.phase .ph-day b { font-size: 20px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.phase .ph-split { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.phase .ph-split span { font-size: 12px; color: var(--text-2); background: var(--hover); border-radius: 6px; padding: 2px 7px; }
+.phase .ph-split b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.phase p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.phase p.ph-gate { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
+.phase p.ph-gate b { color: var(--text); font-weight: 600; }
+.rollout tr.tot td { font-weight: 600; }
+.ro-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+@media (max-width: 899px) { .phases, .rollout .ro-why { grid-template-columns: minmax(0, 1fr); } }
 
 </style>
 </head>
@@ -1195,7 +1216,7 @@ const PL = {
   gLw: store.get("plan.gLw", 15), wLw: store.get("plan.wLw", 8), pLw: store.get("plan.pLw", ["yt", "ig", "tt"]),
   ovA: store.get("plan.ovA", 0), ovZ: store.get("plan.ovZ", null)
 };
-function psave() { ["cats", "per", "weeks", "lwOut", "cv", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw", "ovA", "ovZ"].forEach(k => store.set("plan." + k, PL[k])); }
+function psave() { ["cats", "per", "weeks", "lwOut", "cv", "gFo", "wFo", "pFo", "gLw", "wLw", "pLw", "ovA", "ovZ", "ro"].forEach(k => store.set("plan." + k, PL[k])); }
 
 /* One day of one line, in one case (best | mid | worst). dayIn = days since the creative started. */
 /* Tested ground: a budget no higher than the most a format has run at, within the first OBS days.
@@ -1245,10 +1266,11 @@ function runPlan(src, per, days) {
   const lines = src.map(l => ({ l, s: 0, c: { worst: {}, mid: {}, best: {} }, x: { worst: {}, mid: {}, best: {} } }));
   lines.forEach(L => {
     const l = L.l; if (!l.on || !FMT[l.f] || !(l.daily > 0) || !(l.days > 0)) return;
-    for (let d = 0; d < Math.min(l.days, N); d++) {
+    const s0 = l.start || 0;
+    for (let d = s0; d < Math.min(s0 + l.days, N); d++) {
       const w = idx[d], p = FMT[l.f].p;
       cases.forEach(c => {
-        const o = lineDay(l, d, c);
+        const o = lineDay(l, d - s0 + (l.age0 || 0), c);
         POUTS.forEach(po => {
           W[w].c[c][po.k] = (W[w].c[c][po.k] || 0) + o[po.k];
           L.c[c][po.k] = (L.c[c][po.k] || 0) + o[po.k];
@@ -1419,6 +1441,92 @@ function main_ov() {
     el.onchange = () => { const [A, Z] = upd(el); PL.ovA = A; PL.ovZ = Z >= N - 1 ? null : Z; psave(); };
   });
 }
+
+/* ---------------- recommended rollout (Dec 15 to Jan 31) */
+/* Day numbers count from PLAN_START (Dec 15). age0 carries a format's days already running into a
+   later phase, so audience saturation keeps building; fatigue still resets with each 14-day refresh. */
+const RO_DAYS = 48;
+const RO_LEVELS = {
+  lean:    { n: "Lean",    fo: { "yt-skit": 35, "ig-skit": 10 },                  lw: 15 },
+  planned: { n: "Planned", fo: { "yt-skit": 45, "ig-skit": 10, "tt-clip": 20 },   lw: 25 },
+  push:    { n: "Push",    fo: { "yt-skit": 70, "ig-skit": 10, "tt-clip": 25 },   lw: 35 }
+};
+PL.ro = store.get("plan.ro", "planned");
+function roLines(lv) {
+  const L = RO_LEVELS[lv] || RO_LEVELS.planned, fo = L.fo, sum = Object.values(fo).reduce((t, v) => t + v, 0);
+  const ln = (f, daily, start, days, ph, age0) => ({ on: true, f, daily, start, days, ph, age0: age0 || 0 });
+  const out = [
+    /* Phase 1, Dec 15 to 19: the drafts as built */
+    ln("yt-skit", 25, 0, 5, 1), ln("ig-skit", 10, 0, 5, 1), ln("ig-clip", 5, 0, 5, 1), ln("tt-clip", 20, 0, 5, 1),
+    ln("lw-yt", 15, 0, 8, 1), ln("lw-yt", 15, 0, 8, 1)          /* web A/B, text and rig, to Dec 22 */
+  ];
+  /* Phase 2, Dec 20 to Jan 3: follows at the level, $10 of YouTube and TikTok on microdramas for a week */
+  const md = { "yt-skit": "yt-md", "tt-clip": "tt-md" };
+  Object.entries(fo).forEach(([f, d]) => {
+    if (md[f] && d >= 20) { out.push(ln(f, d - 10, 5, 7, 2, 5), ln(md[f], 10, 5, 7, 2), ln(f, d, 12, 8, 2, 12)); }
+    else out.push(ln(f, d, 5, 15, 2, 5));
+  });
+  out.push(ln("lw-yt", L.lw, 8, 12, 2, 8));                    /* the winning web page from Dec 23 */
+  /* Phase 3, Jan 4 to 31: the level held, fresh creatives every two weeks */
+  Object.entries(fo).forEach(([f, d]) => out.push(ln(f, d, 20, 28, 3, 20)));
+  out.push(ln("lw-yt", L.lw, 20, 28, 3, 20));
+  return { lines: out, fo: sum, lw: L.lw };
+}
+const RO_PHASES = [
+  { n: "1 · Test", a: 0, z: 4, what: "The drafts as built. Three videos on each follow goal, and the text page against the rig page on YouTube.",
+    gate: "Thu Dec 17 read: pause any follow ad costing more than twice its platform's usual (YouTube $0.18, Instagram $0.28, TikTok $0.32 a follow) and give its money to the cheapest ad on that platform." },
+  { n: "2 · Scale what works", a: 5, z: 19, what: "Follows move to the level picked above. $10 a day of the YouTube and TikTok follow money tries the microdrama for a week. Live Web stays on YouTube only.",
+    gate: "Dec 22: each web page has had about $120, enough to compare chat rates. The cheaper chatter takes the whole Live Web budget. Dec 26: keep the microdrama if a follow costs at most 1.5× the skit (YouTube $0.14, TikTok $0.24)." },
+  { n: "3 · Hold and refresh", a: 20, z: 47, what: "The level held through January with new creatives on Jan 4 and Jan 18, so no video runs past two weeks.",
+    gate: "Read returners once the winning page has spent about $250 and Discord joins at about $410 (mid January). Set February from January's real costs." }
+];
+function roRun() { const L = roLines(PL.ro); return Object.assign(runPlan(L.lines, "day", RO_DAYS), { fo: L.fo, lw: L.lw }); }
+function roSum(R, a, z, k, c) { let t = 0; for (let d = a; d <= z; d++) t += k === "s" ? R.W[d].s : (R.W[d].c[c || "mid"][k] || 0); return t; }
+function rolloutSection() {
+  const R = roRun(), L = RO_LEVELS[PL.ro], N = RO_DAYS - 1;
+  const outs = [["fo", "Follows & subs"], ["ch", "Chatters"], ["re", "Returners"], ["jo", "Discord joins"]];
+  const catS = { follow: Array(RO_DAYS).fill(0), liveweb: Array(RO_DAYS).fill(0) };
+  R.lines.forEach(Lx => { const l = Lx.l; for (let d = l.start; d < Math.min(l.start + l.days, RO_DAYS); d++) catS[FMT[l.f].cat][d] += l.daily; });
+  const cs = (cat, a, z) => catS[cat].slice(a, z + 1).reduce((t, v) => t + v, 0);
+  const per = (a, z) => { const s = roSum(R, a, z, "s"); return `<td class="num">${money(s, 0)}<small>${money(s / (z - a + 1) * 7, 0)} a week</small></td>` +
+    outs.map(([k]) => { const m = roSum(R, a, z, k), sk = cs(k === "fo" ? "follow" : "liveweb", a, z); return `<td class="num">${fmtN(m)}<small>${m > 0 ? cpr(sk / m) + " each · " : ""}${fmtN(roSum(R, a, z, k, "worst"))} to ${fmtN(roSum(R, a, z, k, "best"))}</small></td>`; }).join(""); };
+  const lineTxt = (a) => { const by = {}; R.lines.forEach(Lx => { const l = Lx.l; if (a >= l.start && a < l.start + l.days) { const f = FMT[l.f], key = (f.cat === "liveweb" ? "Live Web " : "") + PLAT[f.p].n + (f.k.endsWith("-md") ? " microdrama" : ""); by[key] = (by[key] || 0) + l.daily; } });
+    return Object.entries(by).map(([k, v]) => `<span>${esc(k)} <b>${money(v, 0)}</b></span>`).join(""); };
+  const daily = d => R.W[d].s;
+  return `<section class="card rollout" id="ro">
+    <div class="card-head"><h2>Recommended rollout</h2><span class="card-sub">Dec 15 to Jan 31. Follows for reach, Live Web on YouTube for people who chat and come back.</span>
+      <div class="card-right"><span class="card-sub">January level</span>${seg("rolevel", Object.entries(RO_LEVELS).map(([k, v]) => [k, v.n + " $" + (Object.values(v.fo).reduce((t, x) => t + x, 0) + v.lw)]), PL.ro)}</div></div>
+    <div class="ro-why">
+      <div><b>Follows: ${money(R.fo, 0)} a day</b><span>The next follow stays near $0.20 up to about $75 a day across the three platforms, then climbs. YouTube takes most of it. Instagram stays at the $10 it has been tested at.</span></div>
+      <div><b>Live Web: ${money(R.lw, 0)} a day, YouTube only</b><span>On YouTube a returner costs about $3 to $4. On Instagram it's about $27 and on TikTok about $200, so those two get none.</span></div>
+    </div>
+    <div class="phases">${RO_PHASES.map(p => `<div class="phase"><div class="ph-top"><b>${esc(p.n)}</b><span>${shortDate(md(p.a))} to ${shortDate(md(p.z))}</span></div>
+      <div class="ph-day"><b>${money(daily(p.a), 0)}</b> a day${daily(p.z) !== daily(p.a) ? ` <span>then ${money(daily(p.z), 0)}</span>` : ""}</div>
+      <div class="ph-split">${lineTxt(p.a)}</div><p>${esc(p.what)}</p><p class="ph-gate"><b>Then</b> ${esc(p.gate)}</p></div>`).join("")}</div>
+    <div class="out-grid"><div><div class="pane-title">Spend per week</div><div class="chart" id="ro-s"></div></div>
+      <div><div class="pane-title">Follows per week</div><div class="chart" id="ro-f"></div></div></div>
+    <div class="pane-title" style="margin-top:16px">Targets by month <span class="muted">· mid case. Cost each counts only that goal's spend: follow ads for follows, Live Web for the rest</span></div>
+    <div class="tablewrap"><table class="table"><thead><tr><th>Month</th><th class="num">Spend</th>${outs.map(([, n]) => `<th class="num">${n}</th>`).join("")}</tr></thead><tbody>
+      <tr><td>December (from the 15th)</td>${per(0, 16)}</tr><tr><td>January</td>${per(17, N)}</tr><tr class="tot"><td>Dec 15 to Jan 31</td>${per(0, N)}</tr>
+    </tbody></table></div>
+    <div class="ro-foot"><span class="card-sub">Follows can't yet be tied to people who write to Juniper, so only Live Web counts toward returners and Discord joins.</span>
+      <button type="button" class="btn" id="roApply">Load January's budgets into the planner</button></div>
+  </section>`;
+}
+function drawRollout() {
+  const R = roRun(), card = $("#ro"), { B, idx } = bucketsFor("week", RO_DAYS), P = B.map((_, i) => i);
+  const wk = B.map(() => ({ s: { follow: 0, liveweb: 0 }, f: {}, c: { worst: 0, mid: 0, best: 0 } }));
+  R.lines.forEach(Lx => { const l = Lx.l, f = FMT[l.f]; for (let d = l.start; d < Math.min(l.start + l.days, RO_DAYS); d++) wk[idx[d]].s[f.cat] += l.daily; });
+  R.W.forEach((w, d) => { ["worst", "mid", "best"].forEach(c => { wk[idx[d]].c[c] += w.c[c].fo || 0; }); PLATS.forEach(p => { wk[idx[d]].f[p.k] = (wk[idx[d]].f[p.k] || 0) + (w.byP["fo|" + p.k] || 0) + (w.byPx["fo|" + p.k] || 0); }); });
+  const cats = [CAT.follow, CAT.liveweb];
+  stackChart($("#ro-s"), { period: "plan", periods: P, series: cats.map(c => ({ k: c.k, n: c.n, color: c.color })), totals: true, h: 220, m: PAIR_M, group: card, aria: "Rollout spend per week",
+    val: (i, k) => wk[i].s[k], fmtAxis: v => money(v, 0), fmtTot: v => money(v, 0), label: i => B[i].label,
+    tip: i => `<div class="tip-chart"><div class="tip-title">${esc(B[i].long)}</div>` + cats.map(c => tipRow(c.color, c.n, money(wk[i].s[c.k], 0))).join("") + `</div>` });
+  stackChart($("#ro-f"), { period: "plan", periods: P, series: PLATS.map(p => ({ k: p.k, n: p.n, color: p.color })), totals: true, h: 220, m: PAIR_M, group: card, aria: "Rollout follows per week",
+    val: (i, k) => wk[i].f[k] || 0, whisker: i => [wk[i].c.worst, wk[i].c.best], fmtAxis: v => fmtN(v), fmtTot: v => fmtN(v), label: i => B[i].label,
+    tip: i => `<div class="tip-chart"><div class="tip-title">${esc(B[i].long)}</div>` + PLATS.map(p => tipRow(p.color, p.n, fmtN(wk[i].f[p.k] || 0))).join("") +
+      `<div class="tip-row" style="color:#a9a9b8;margin-top:4px">Worst to best<b>${fmtN(wk[i].c.worst)} to ${fmtN(wk[i].c.best)}</b></div></div>` });
+}
 function renderPlanner() {
   const gs = PL.cats.map(c => GOAL_OF[c]).filter(Boolean);
   const R = runPlan(gs.flatMap(g => goalLines(g)));
@@ -1432,6 +1540,7 @@ function renderPlanner() {
   $("#main").innerHTML = `
   <header class="top"><div class="titles"><h1>Budget planner</h1><p>What a budget for follows and the Live Web funnel buys from ${shortDate(PLAN_START)}, priced at what each platform has cost us so far, with costs rising past the budgets we've tested and as a video ages. A projection, not a forecast.</p></div></header>
   <div class="content">
+    ${rolloutSection()}
     <div class="card filters">
       <div class="frow"><span class="flabel">Categories</span><div class="pick">${pickButtons(pcats, cset, "pcat")}</div>
         <span class="grow"></span><span class="flabel" style="min-width:0">Period</span>${seg("pper", [["week", "Week"], ["month", "Month"]], PL.per)}</div>
@@ -1451,8 +1560,15 @@ function renderPlanner() {
       <div class="ovgrid" id="ovTiles">${ovTiles(...ovR)}</div>
     </section>` : ""}
   </div>`;
+  drawRollout();
   gs.forEach(drawGoal);
   main_ov();
+  $("#roApply").onclick = () => {
+    const L = RO_LEVELS[PL.ro]; PL.cats = ["follow", "liveweb"];
+    PL.gFo = Object.values(L.fo).reduce((t, v) => t + v, 0); PL.pFo = PLATS.map(p => p.k).filter(p => Object.keys(L.fo).some(f => FMT[f].p === p));
+    PL.gLw = L.lw; PL.pLw = ["yt"]; PL.wFo = PL.wLw = 7; psave(); render();
+    const el = document.querySelector('.goalcard[data-goal="fo"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
 
   const main = $("#main");
   main.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => {
@@ -1460,8 +1576,8 @@ function renderPlanner() {
   });
   main.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => {
     const k = b.dataset.seg, v = b.dataset.v;
-    if (k === "pper") PL.per = v; else if (k === "pweeks") PL.weeks = +v; else if (k === "lwout") PL.lwOut = v;
-    psave(); render();
+    if (k === "pper") PL.per = v; else if (k === "pweeks") PL.weeks = +v; else if (k === "lwout") PL.lwOut = v; else if (k === "rolevel") PL.ro = v;
+    psave(); render(); if (k === "rolevel") restoreFocus('[data-seg="rolevel"][data-v="' + v + '"]');
   });
   main.querySelectorAll("[data-g]").forEach(r => {
     r.oninput = () => { const v = +r.value, b = r.nextElementSibling, sm = b.nextElementSibling;
