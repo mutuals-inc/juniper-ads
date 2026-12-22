@@ -174,6 +174,7 @@ window.__DATA__ = {"web_funnel": [{"platform": "YouTube", "tests": 3, "spend": 2
     <button class="pb-tab" data-tab="read">How to read</button>
     <button class="pb-tab" data-tab="spend">Spend & returns</button>
     <button class="pb-tab" data-tab="planner">Budget planner</button>
+    <button class="pb-tab" data-tab="funnels">Funnels</button>
   </nav>
 
   <section id="price">
@@ -194,6 +195,7 @@ window.__DATA__ = {"web_funnel": [{"platform": "YouTube", "tests": 3, "spend": 2
   <section id="spend" hidden><iframe class="pb-embed" title="Spend & returns" data-src="spend.html?embed=1&v=bd130b2c#/spend" loading="lazy"></iframe></section>
   <section id="wins" hidden><iframe class="pb-embed" title="Which platform wins" data-src="spend.html?embed=1&v=bd130b2c#/platforms" loading="lazy"></iframe></section>
   <section id="planner" hidden><iframe class="pb-embed" title="Budget planner" data-src="spend.html?embed=1&v=bd130b2c#/planner" loading="lazy"></iframe></section>
+  <section id="funnels" hidden><iframe class="pb-embed" title="Interaction funnels" data-src="funnels.html?embed=1&v=59054c06#igad-web-imsg--ytad-web-pal--ttad-web-imsg" loading="lazy"></iframe></section>
 
   <section id="purposes" hidden>
     <h2 class="pb-h2">What each aim cost</h2>
@@ -537,7 +539,7 @@ dash.draw('funnel', (el) => {
 <script>
 (function () {
   const tabs = document.querySelectorAll('.pb-tab');
-  const ids = ['price', 'spend', 'wins', 'planner', 'purposes', 'tests', 'audiences', 'read'];
+  const ids = ['price', 'spend', 'wins', 'planner', 'purposes', 'tests', 'audiences', 'read', 'funnels'];
   function open(id) {
     if (!ids.includes(id)) id = 'price';
     ids.forEach((x) => { const s = document.getElementById(x); if (s) s.hidden = x !== id; });

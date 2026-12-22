@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juniper interaction funnels</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tokens and components from the Juniper ads spend & returns page (Juniper Control Panel). */
+:root{color-scheme:light;
+ --bg:#fbfbfc;--surface:#fff;--sunken:#f4f4f6;--hover:#f0f0f3;--border:#e9e9ee;--border-strong:#dcdce3;
+ --text:#16161d;--text-2:#5b5b6a;--text-3:#8a8a99;--accent:#5b47d6;--accent-text:#4b38c4;--accent-soft:#efecfd;
+ --warn:#a15a07;--warn-soft:#fdf2dc;
+ --shadow:0 1px 2px rgb(20 20 40/.04),0 1px 1px rgb(20 20 40/.03);
+ --p-yt:#ec4647;--p-ig:#6a4ce2;--p-tt:#00b894;
+ --font-display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;--radius:12px}
+:root[data-theme=dark]{color-scheme:dark;
+ --bg:#0d0d10;--surface:#141418;--sunken:#1a1a1f;--hover:#1e1e24;--border:#23232a;--border-strong:#32323b;
+ --text:#ececf1;--text-2:#a2a2b0;--text-3:#71717e;--accent:#8f7df8;--accent-text:#a99bfb;--accent-soft:#221d40;
+ --warn:#e8b05a;--warn-soft:#33260f;--shadow:0 1px 2px rgb(0 0 0/.3);
+ --p-yt:#eb6263;--p-ig:#9887ef;--p-tt:#00a888}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;
+ --bg:#0d0d10;--surface:#141418;--sunken:#1a1a1f;--hover:#1e1e24;--border:#23232a;--border-strong:#32323b;
+ --text:#ececf1;--text-2:#a2a2b0;--text-3:#71717e;--accent:#8f7df8;--accent-text:#a99bfb;--accent-soft:#221d40;
+ --warn:#e8b05a;--warn-soft:#33260f;--shadow:0 1px 2px rgb(0 0 0/.3);
+ --p-yt:#eb6263;--p-ig:#9887ef;--p-tt:#00a888}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 "Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"cv11","calt";-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,p,ul{margin:0}
+b{font-weight:600}
+small{display:block;font-size:12px;color:var(--text-3)}
+button,select{font:inherit;color:inherit}
+code{font:500 12px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--sunken);border:1px solid var(--border);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;min-height:64px;padding:10px 32px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px)}
+.titles{flex:1 1 320px;min-width:0}
+.titles h1{font-family:var(--font-display);font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.titles p{font-size:13px;color:var(--text-3);max-width:90ch}
+.fresh-row{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text-3)}
+.status{width:8px;height:8px;flex:none;border-radius:50%;background:var(--text-3);margin-top:5px}
+.fresh-text{display:flex;flex-direction:column;line-height:1.35}
+.fresh-text b{font-weight:500;color:var(--text-2)}
+.content{max-width:1280px;margin:0 auto;padding:24px 32px 72px}
+.content>*+*{margin-top:16px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;min-width:0}
+.card>*+*{margin-top:14px}
+.card-head{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;min-height:22px}
+.card-head h2{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.card-sub{font-size:12.5px;color:var(--text-3)}
+.card-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;align-self:center}
+.sw.p-yt{background:var(--p-yt)}.sw.p-ig{background:var(--p-ig)}.sw.p-tt{background:var(--p-tt)}
+.section{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:36px!important}
+.section h2{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.section span{font-size:12.5px;color:var(--text-3)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;flex:none;width:14px;height:0;border-top:2px solid var(--text-3)}
+.legend i.dash{border-top:2px dashed var(--warn)}
+.legend i.acc{border-top-color:var(--accent)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;box-shadow:var(--shadow)}
+.btn:hover{background:var(--hover)}
+.btn.small{height:26px;padding:0 9px;font-size:12.5px}
+.frow{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.flabel{font-size:12px;font-weight:500;color:var(--text-3);min-width:74px}
+.psel{font-size:13px;height:28px;padding:0 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--text);max-width:100%;cursor:pointer}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:500;line-height:1;white-space:nowrap;background:var(--sunken);color:var(--text-2);border:1px solid var(--border)}
+.tag.accent{background:var(--accent-soft);color:var(--accent-text);border-color:transparent}
+.tag.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent;cursor:help}
+
+/* map */
+.mapwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px -6px 0;padding:0 6px 4px}
+#map{display:block;width:100%;min-width:900px;height:auto;color:var(--text-3)}
+#map text{font-family:"Inter",system-ui,sans-serif}
+.n{fill:var(--surface);stroke:var(--border-strong);stroke-width:1}
+.hot{fill:var(--sunken);stroke:var(--border-strong);stroke-width:1}
+.lk{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.2;stroke-dasharray:5 4}
+.sw-yt{fill:var(--p-yt)}.sw-ig{fill:var(--p-ig)}.sw-tt{fill:var(--p-tt)}
+.e{fill:none;stroke:var(--text-3);stroke-width:1.3;marker-end:url(#a)}
+.ed{fill:none;stroke:var(--warn);stroke-width:1.3;stroke-dasharray:5 4;marker-end:url(#aw)}
+.mk{fill:var(--text-3)}.mkw{fill:var(--warn)}.mka{fill:var(--accent)}
+.t{fill:var(--text);font-size:13.5px;font-weight:500}
+.tb{fill:var(--text);font-size:14px;font-weight:600}
+.ts{fill:var(--text-3);font-size:12px}
+.td{fill:var(--text-2);font-size:12.5px}
+.tw{fill:var(--warn);font-size:12.5px}
+.to{fill:var(--warn);font-size:13.5px;font-weight:500}
+.h{fill:var(--text-3);font-size:12px;font-weight:500}
+.lb{fill:var(--text-3);font-size:11.5px;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.nd.src{cursor:pointer;outline:none}
+.nd.src:hover rect.n{stroke:var(--text-3)}
+.nd.src:focus-visible rect.n{stroke:var(--accent);stroke-width:2.5}
+.nd.src:not(.sel) .swr{fill:transparent;stroke:var(--border-strong);stroke-width:1.5}
+#map.has .nd{opacity:.32}
+#map.has .nd.idle{opacity:.85}
+#map.has .nd.alt{opacity:.8}
+#map.has .nd.sel{opacity:1}
+#map.has .nd.sel :is(.n,.hot,.lk){stroke:var(--accent);stroke-width:2;stroke-dasharray:none;fill:var(--accent-soft)}
+#map.has .ew{opacity:.16}
+#map.has .ew.alt{opacity:.45}
+#map.has .ew.on{opacity:1}
+#map.has .ew.on .e{stroke:var(--accent);stroke-width:2.4;marker-end:url(#aa)}
+#map.has .ew.on .ed{stroke-width:2.2}
+#map.has .ew.on .lb{fill:var(--accent-text);font-weight:500}
+
+/* funnel cards */
+.paths{display:grid;gap:16px}
+.crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.crumbs .sep{color:var(--text-3);font-weight:400}
+.card-head>.crumbs{flex:1 1 0;min-width:0}
+.pathctl{display:flex;flex-wrap:wrap;gap:10px 32px}
+.endnote{font-size:12.5px;color:var(--text-3)}
+.pane-title{font-size:12.5px;font-weight:500;color:var(--text-2)}
+.cv-note{font-size:12px;color:var(--text-3);margin:2px 0 10px}
+.cvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;align-items:start}
+.cv{background:var(--hover);border-radius:10px;padding:12px 14px 6px;min-width:0}
+.cv-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.cv-h h3{font-size:14px;font-weight:600}
+.cv-s{font-size:12px;color:var(--text-3);margin-top:2px}
+.cv-rows{list-style:none;margin:8px 0 0;padding:0}
+.cvr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:baseline;padding:8px 0;border-top:1px solid var(--border)}
+.cvr-l{font-size:13px;font-weight:500;grid-column:1}
+.cvr-v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;grid-column:2}
+.cvr-v.pend{color:var(--text-3);font-weight:500}
+.cvr-d{font-size:12px;color:var(--text-3);grid-column:1}
+.cvr-d .tag{margin-left:6px}
+.cvr-p{font-size:12px;color:var(--text-2);text-align:right;white-space:nowrap;grid-column:2}
+.cvr-bar{grid-column:1/-1;display:block;width:100%;height:4px;margin-top:5px}
+.bt{fill:var(--border-strong)}.bf{fill:var(--accent)}
+.cv-none{font-size:12.5px;color:var(--text-3);padding:8px 0}
+.tag[title]{cursor:help}
+details.tv summary{cursor:pointer;font-size:12.5px;font-weight:500;color:var(--accent-text);width:max-content;max-width:100%}
+details.tv[open] summary{margin-bottom:12px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px 24px;align-items:start}
+.step{display:grid;gap:8px;align-content:start;border-top:2px solid var(--accent);padding-top:10px}
+.step.link{border-top:2px dashed var(--border-strong)}
+.step-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.step-h h3{font-size:14px;font-weight:600}
+.notes{display:grid;gap:6px;font-size:13px;color:var(--text-2);padding-left:18px;list-style:disc}
+.extnote{font-size:12.5px;line-height:1.5;color:var(--text-2);background:color-mix(in srgb,var(--warn) 9%,transparent);border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);border-radius:9px;padding:9px 12px}
+.extnote b{display:block;color:var(--warn);font-weight:600;margin-bottom:4px}
+.extnote ul{display:grid;gap:4px;padding-left:16px;list-style:disc}
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 24px;text-align:center;color:var(--text-3)}
+.empty h3{font-size:14px;font-weight:600;color:var(--text)}
+.empty p{max-width:420px;font-size:13px}
+
+.how{margin-top:28px!important;font-size:13px;color:var(--text-2)}
+.how summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-3);font-weight:500;list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.how summary::before{content:"›";display:inline-block;font-size:15px;transition:transform .12s}
+.how[open] summary::before{transform:rotate(90deg)}
+.how summary:hover{color:var(--text)}
+.how ul{margin-top:10px;padding:14px 18px 14px 32px;list-style:disc;background:var(--sunken);border-radius:10px;max-width:880px}
+.how li+li{margin-top:6px}
+
+@media (prefers-reduced-motion:no-preference){.btn,.psel{transition:background-color .12s,color .12s,box-shadow .12s}}
+@media (prefers-reduced-motion:reduce){.how summary::before{transition:none}}
+@media (max-width:1279px){.top{padding:10px 24px}.content{padding:20px 24px 64px}}
+@media (max-width:899px){.top{position:static;padding:10px 16px}.content{padding:16px 16px 56px}}
+.embed body{background:transparent}.embed .top{position:static;padding:0 0 12px;background:none;backdrop-filter:none;border-bottom:0;min-height:0}.embed .titles h1{font-size:clamp(1.4rem,2.4vw,1.75rem)}.embed .content{max-width:none;padding:0 0 8px}
+</style>
+</head>
+<body>
+
+<header class="top">
+ <div class="titles">
+  <h1>Juniper interaction funnels</h1>
+  <p>Where each ad, post and bio link sends people, and how many reach her Discord, her hub or her texts. Covers paid ads and organic TikTok, Instagram and YouTube; X, Threads, the livestream and Medal are left out for now.</p>
+ </div>
+ <div class="fresh-row"><span class="status"></span><span class="fresh-text"><b>Ads to Dec 21</b><span>Chat snapshot Dec 10, socials Dec 11. Not live.</span></span></div>
+</header>
+
+<div class="content">
+
+<section class="card" aria-labelledby="maph">
+ <div class="card-head">
+  <h2 id="maph">Pick sources</h2>
+  <span class="card-sub">Click a source to add its funnel below. Click it again to remove it.</span>
+  <div class="card-right legend"><span><i class="acc"></i>Picked funnels</span><span><i></i>Tracked link</span><span><i class="dash"></i>Ends at a follower count</span></div>
+ </div>
+ <div class="mapwrap">
+ <svg id="map" viewBox="0 0 1160 452" role="group" aria-label="Funnel branch diagram. Source cards on the left can be switched on and off. They lead to the 2D or 3D web chat, Instagram DMs or a follower count, then to the web hub, her texts on iMessage or the Discord Palace.">
+ <defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkw" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mka" d="M0 0L10 5L0 10z"/></marker>
+ </defs>
+
+ <text class="h" x="0" y="14">Paid ads</text>
+ <text class="h" x="0" y="194">Organic posts and bios</text>
+ <text class="h" x="450" y="14">Where she talks first</text>
+ <text class="h" x="910" y="14">Where she keeps them</text>
+
+ <g class="ew" data-e="ttad>cnt"><path class="ed" d="M210 38H448"/></g>
+ <g class="ew" data-e="igad>cnt"><path class="ed" d="M210 88C330 88 330 46 448 46"/></g>
+ <g class="ew" data-e="ytad>cnt"><path class="ed" d="M210 138C330 138 330 54 448 54"/></g>
+ <g class="ew" data-e="ttad>web"><path class="e" d="M210 46C330 46 330 100 448 100"/><text class="lb" x="440" y="94" text-anchor="end">ad link</text></g>
+ <g class="ew" data-e="igad>web"><path class="e" d="M210 96C330 96 330 120 448 120"/><text class="lb" x="440" y="114" text-anchor="end">ad link</text></g>
+ <g class="ew" data-e="ytad>web"><path class="e" d="M210 146C330 146 330 140 448 140"/><text class="lb" x="440" y="134" text-anchor="end">ad link</text></g>
+ <g class="ew" data-e="tt>web"><path class="e" d="M210 222C330 222 330 172 448 172"/><text class="lb" x="440" y="166" text-anchor="end">bio link</text></g>
+ <g class="ew" data-e="ig>web"><path class="e" d="M210 266C330 266 330 196 448 196"/><text class="lb" x="440" y="190" text-anchor="end">bio link</text></g>
+ <g class="ew" data-e="ytl>web"><path class="e" d="M210 366C330 366 330 220 448 220"/><text class="lb" x="440" y="214" text-anchor="end">description link</text></g>
+ <g class="ew" data-e="igad>igdm"><path class="e" d="M210 100C350 100 320 332 448 332"/><text class="lb" x="440" y="326" text-anchor="end">ad comment word</text></g>
+ <g class="ew" data-e="ig>igdm"><path class="e" d="M210 274C330 274 330 346 448 346"/></g>
+ <g class="ew" data-e="yts>web3d"><path class="e" d="M210 316C330 316 330 278 448 278"/><text class="lb" x="440" y="272" text-anchor="end">channel bio link</text></g>
+ <g class="ew" data-e="ig>pal"><path class="e" d="M210 282C330 282 330 392 450 392H908"/><text class="lb" x="565" y="388" text-anchor="middle">bio invite</text></g>
+ <g class="ew" data-e="yts>pal"><path class="e" d="M210 330C330 330 330 408 450 408H908"/><text class="lb" x="565" y="404" text-anchor="middle">channel bio invite</text></g>
+ <g class="ew" data-e="ytl>pal"><path class="e" d="M210 380C330 380 330 424 450 424H908"/><text class="lb" x="565" y="420" text-anchor="middle">description invite</text></g>
+ <g class="ew" data-e="web>hub"><path class="e" d="M680 98H908"/><text class="lb" x="794" y="92" text-anchor="middle">hub invite</text></g>
+ <g class="ew" data-e="web>imsg"><path class="e" d="M680 162H908"/><text class="lb" x="794" y="156" text-anchor="middle">Text me</text></g>
+ <g class="ew" data-e="web>pal"><path class="e" d="M680 214C800 214 800 228 908 228"/><text class="lb" x="794" y="210" text-anchor="middle">Discord invite</text></g>
+ <g class="ew" data-e="igdm>pal"><path class="e" d="M680 340H908"/><text class="lb" x="794" y="334" text-anchor="middle">invite on her 7th reply</text></g>
+ <g class="ew" data-e="web3d>hub"><path class="e" d="M680 262C800 262 790 118 908 118"/></g>
+ <g class="ew" data-e="web3d>imsg"><path class="e" d="M680 276C800 276 790 182 908 182"/></g>
+ <g class="ew" data-e="web3d>pal"><path class="e" d="M680 290C800 290 800 290 908 290"/><text class="lb" x="794" y="304" text-anchor="middle">Discord invite, back to /3d</text></g>
+
+ <g class="nd src" data-n="ttad" tabindex="0" role="button" aria-label="TikTok ads"><rect class="n" x="0" y="22" width="210" height="40" rx="8"/><rect class="swr sw-tt" x="14" y="37" width="10" height="10" rx="3"/><text class="t" x="34" y="47">TikTok ads</text></g>
+ <g class="nd src" data-n="igad" tabindex="0" role="button" aria-label="Instagram ads"><rect class="n" x="0" y="72" width="210" height="40" rx="8"/><rect class="swr sw-ig" x="14" y="87" width="10" height="10" rx="3"/><text class="t" x="34" y="97">Instagram ads</text></g>
+ <g class="nd src" data-n="ytad" tabindex="0" role="button" aria-label="YouTube ads"><rect class="n" x="0" y="122" width="210" height="40" rx="8"/><rect class="swr sw-yt" x="14" y="137" width="10" height="10" rx="3"/><text class="t" x="34" y="147">YouTube ads</text></g>
+ <g class="nd src" data-n="tt" tabindex="0" role="button" aria-label="TikTok posts and bio"><rect class="n" x="0" y="202" width="210" height="40" rx="8"/><rect class="swr sw-tt" x="14" y="217" width="10" height="10" rx="3"/><text class="t" x="34" y="227">TikTok</text></g>
+ <g class="nd src" data-n="ig" tabindex="0" role="button" aria-label="Instagram posts and bio"><rect class="n" x="0" y="252" width="210" height="40" rx="8"/><rect class="swr sw-ig" x="14" y="267" width="10" height="10" rx="3"/><text class="t" x="34" y="277">Instagram</text></g>
+ <g class="nd src" data-n="yts" tabindex="0" role="button" aria-label="YouTube Shorts"><rect class="n" x="0" y="302" width="210" height="40" rx="8"/><rect class="swr sw-yt" x="14" y="317" width="10" height="10" rx="3"/><text class="t" x="34" y="327">YouTube Shorts</text></g>
+ <g class="nd src" data-n="ytl" tabindex="0" role="button" aria-label="YouTube long-form"><rect class="n" x="0" y="352" width="210" height="40" rx="8"/><rect class="swr sw-yt" x="14" y="367" width="10" height="10" rx="3"/><text class="t" x="34" y="377">YouTube long-form</text></g>
+
+ <g class="nd fix" data-n="cnt"><rect class="lk" x="450" y="22" width="230" height="40" rx="8"/><text class="to" x="464" y="47">Follower count only</text></g>
+ <g class="nd fix" data-n="web"><rect class="hot" x="450" y="80" width="230" height="156" rx="10"/>
+  <text class="tb" x="466" y="104">2D web chat</text><text class="ts" x="466" y="122">juniperpi.mutuals.inc/</text>
+  <text class="td" x="466" y="148">taps hi, gives a name</text><text class="td" x="466" y="168">draws, keeps her cards</text><text class="td" x="466" y="188">types freely to her</text><text class="td" x="466" y="208">then Discord, hub or texts</text></g>
+ <g class="nd fix" data-n="web3d"><rect class="hot" x="450" y="250" width="230" height="56" rx="10"/><text class="tb" x="466" y="274">3D web chat</text><text class="ts" x="466" y="292">/3d, same flow, her 3D self</text></g>
+ <g class="nd fix" data-n="igdm"><rect class="n" x="450" y="320" width="230" height="40" rx="8"/><text class="t" x="464" y="345">Instagram DMs, test only</text></g>
+
+ <g class="nd fix" data-n="hub"><rect class="n" x="910" y="80" width="250" height="48" rx="8"/><text class="tb" x="924" y="100">Web hub</text><text class="ts" x="924" y="118">Google or Discord sign-in</text></g>
+ <g class="nd fix" data-n="imsg"><rect class="n" x="910" y="140" width="250" height="56" rx="8"/><text class="tb" x="924" y="164">iMessage</text><text class="ts" x="924" y="182">texts with her own number</text></g>
+ <g class="nd fix" data-n="pal"><rect class="hot" x="910" y="210" width="250" height="230" rx="10"/>
+  <text class="tb" x="926" y="236">Discord Palace</text><text class="ts" x="926" y="254">her Discord server</text>
+  <text class="td" x="926" y="284">welcome DM</text><text class="td" x="926" y="306">game invite after 3 DMs</text><text class="td" x="926" y="328">selfie day 2, voice day 3</text><text class="td" x="926" y="350">streak and Love Pack DMs</text><text class="td" x="926" y="372">quiet after 3 unanswered</text><text class="td" x="926" y="394">server, voice, minigames</text></g>
+ </svg>
+ </div>
+</section>
+
+<div class="section"><h2>Your funnels</h2><span id="count" aria-live="polite"></span></div>
+<div class="paths" id="cards"></div>
+
+<details class="how">
+ <summary>Where these numbers come from</summary>
+ <ul>
+  <li>Ad funnel numbers (spend, impressions and clicks of the link-click ads, then web visitors, chatters, returners and Discord joins) match the Spend &amp; returns tab, with ads to Dec 21. YouTube covers Dec 2–21, Instagram Dec 1–14 and TikTok Dec 1–11.</li>
+  <li>Other numbers are older: web chat Dec 7 to 10, posts and follows Dec 3 to 11.</li>
+  <li>“All sources” marks a number that counts every visitor at that step, not only this funnel’s. One person can count more than once.</li>
+  <li>“Not pulled yet” means it’s recorded but not on this page yet. “Not tracked yet” means it isn’t recorded.</li>
+ </ul>
+</details>
+
+</div>
+
+<script>
+if(new URLSearchParams(location.search).has("embed")){document.documentElement.classList.add("embed");
+ const send=()=>parent.postMessage({type:"sr-height",h:Math.ceil(document.body.getBoundingClientRect().height)},"*");
+ new ResizeObserver(send).observe(document.body);addEventListener("load",send)}
+{
+const COL={ttad:1,igad:1,ytad:1,tt:1,ig:1,yts:1,ytl:1,cnt:2,web:2,web3d:2,igdm:2,hub:3,imsg:3,pal:3};
+const PLAT={ttad:"tt",igad:"ig",ytad:"yt",tt:"tt",ig:"ig",yts:"yt",ytl:"yt"};
+
+const N={"ttad":{"t":"TikTok ads","k":"Paid ads"},"igad":{"t":"Instagram ads","k":"Paid ads, through Meta"},"ytad":{"t":"YouTube ads","k":"Paid ads, through Google"},"tt":{"t":"TikTok","k":"Organic posts and bio","c":[{"v":"180–550","l":"views per organic post","w":"Dec 4–11"},{"v":"+58","l":"followers, 3,174 to 3,232; 25 of them from ads","w":"Dec 3–11"}]},"ig":{"t":"Instagram","k":"Organic posts and bio","c":[{"v":"1.3k–2.3k","l":"views for each of the top 7 Reels","w":"Dec 4–11"},{"v":"+392","l":"followers, 435 to 827; the jump starts the day after the Grid ads","w":"Dec 3–11"}]},"yts":{"t":"YouTube Shorts","k":"Organic posts and channel bio","c":[{"v":"37.1k","l":"views on the top Short, “touch grass”","w":"Dec 4–11"},{"v":"+1,113","l":"subscribers, 507 to 1,620; 964 of them from ads","w":"Dec 3–11"}]},"ytl":{"t":"YouTube long-form","k":"Organic videos and descriptions","c":[{"v":"6","l":"long-forms posted so far","w":"to Dec 16"},{"v":"557","l":"views on the top one, “AI and Her Cat Try Not to Explode”","w":"Dec 4–11"}]},"cnt":{"t":"Follower count only","k":"Dead end"},"web":{"t":"2D web chat","k":"juniperpi.mutuals.inc, the page at /","m":["vi","ch","re"]},"web3d":{"t":"3D web chat","k":"juniperpi.mutuals.inc/3d","m":["vi","ch","re"]},"igdm":{"t":"Instagram DMs","k":"Test only","m":["st","ex","r1","r7","r30"]},"pal":{"t":"Discord Palace","k":"Her Discord server","m":["dm1","chat","back","d7"]},"imsg":{"t":"iMessage","k":"Her texts","m":["t1","sel","iq"]},"hub":{"t":"Web hub","k":"Google or Discord sign-in","m":["gg","dc","sin"]}};
+const E={"ttad>web":{"t":"Link-click ad","m":["lsp","imp","ck"]},"igad>web":{"t":"Link-click ad","m":["lsp","imp","ck"]},"ytad>web":{"t":"Link-click ad","m":["lsp","imp","ck"]},"ttad>cnt":{"t":"Follows goal","c":[{"v":"16","l":"follows on day 1 of the Miku concert follows ad, $0.86 each","w":"Dec 11"},{"v":"25","l":"follows credited to ads, of +58","w":"Dec 3–11"}]},"igad>cnt":{"t":"Profile-visit goal","c":[{"v":"$68.79","l":"Grid A and B, profile-visit goal","w":"Dec 4–11"},{"v":"+392","l":"Instagram followers, the jump starting Dec 7","w":"Dec 3–11"}]},"ytad>cnt":{"t":"Subscribers goal","c":[{"v":"936","l":"subscribers from “Grid subs A, party”, $0.09 each","w":"Dec 4–11"},{"v":"28","l":"subscribers from the Miku concert subs ad, $0.27 each","w":"Dec 10–11"}]},"igad>igdm":{"t":"Comment-word ad"},"tt>web":{"t":"Bio link","c":[{"v":"23","l":"messages typed from tiktok-bio","w":"Dec 7–10"}]},"ig>web":{"t":"Bio link","c":[{"v":"104","l":"messages typed from instagram-bio","w":"Dec 7–10"}]},"ig>igdm":{"t":"Caption to DM"},"ig>pal":{"t":"Bio invite","m":["code"]},"yts>web3d":{"t":"Channel bio link"},"ytl>web":{"t":"Description link","c":[{"v":"421","l":"messages typed from youtube-bio, channel bio included","w":"Dec 7–10"}]},"yts>pal":{"t":"Channel bio invite","m":["code"]},"ytl>pal":{"t":"Description invite","m":["code"]},"web>pal":{"t":"Discord invite","m":["seen","tap","jo"]},"web>hub":{"t":"Hub invite","m":["hubt"]},"web>imsg":{"t":"Text me","m":["ts","tt","tl"]},"igdm>pal":{"t":"DM invite","m":["dinv","code"]},"web3d>pal":{"t":"Discord invite","m":["seen","tap","jo"]},"web3d>hub":{"t":"Hub invite","m":["hubt"]},"web3d>imsg":{"t":"Text me","m":["ts","tt","tl"]}};
+const out=a=>a?Object.keys(E).filter(k=>k.split(">")[0]===a).map(k=>k.split(">")[1]):[];
+const svg=document.getElementById("map");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>");
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+/* One funnel per picked source, in the order they were picked. */
+let P=[];
+const fresh=s=>{const o=out(s),m=o.includes("web")?"web":(o.find(x=>COL[x]===2)||null),t=m?out(m):[];return{s,m,r:m?(t.includes("pal")?"pal":(t[0]||null)):(o[0]||null),open:false}};
+const edgesOf=p=>p.m?[p.s+">"+p.m].concat(p.r?[p.m+">"+p.r]:[]):(p.r?[p.s+">"+p.r]:[]);
+
+const enc=()=>P.length?P.map(p=>[p.s,p.m,p.r].filter(Boolean).join("-")).join("--"):"none";
+function fromHash(){
+ const h=location.hash.slice(1);
+ if(!h){P=[fresh("ytad")];return}
+ const open=new Map(P.map(p=>[p.s,p.open]));
+ P=[];
+ if(h==="none")return;
+ for(const part of h.split("--")){
+  const[s,b0,c]=part.split("-");
+  const b=s==="yts"&&b0==="web"?"web3d":b0; /* the channel bio moved to /3d on Dec 16 */
+  if(COL[s]!==1||P.some(p=>p.s===s))continue;
+  const p={s,m:null,r:null,open:!!open.get(s)};
+  if(b&&COL[b]===2&&out(s).includes(b))p.m=b;else if(b&&COL[b]===3&&out(s).includes(b))p.r=b;
+  if(p.m&&c&&COL[c]===3&&out(p.m).includes(c))p.r=c;
+  P.push(p);
+ }
+}
+function go(){const h=enc();if(location.hash.slice(1)!==h)location.hash=h;draw()}
+function toggle(s){const i=P.findIndex(p=>p.s===s);if(i>=0)P.splice(i,1);else P.push(fresh(s));go()}
+
+function drawMap(){
+ svg.classList.toggle("has",P.length>0);
+ const picked=new Set(P.map(p=>p.s)),used=new Set(),on=new Set(),opts=new Set();
+ for(const p of P){
+  if(p.m)used.add(p.m);if(p.r)used.add(p.r);
+  edgesOf(p).forEach(e=>on.add(e));
+  out(p.s).forEach(x=>opts.add(x));if(p.m)out(p.m).forEach(x=>opts.add(x));
+ }
+ for(const g of svg.querySelectorAll(".nd")){
+  const id=g.dataset.n,isSrc=COL[id]===1;
+  const sel=isSrc?picked.has(id):used.has(id);
+  g.classList.toggle("sel",sel);
+  g.classList.toggle("idle",isSrc&&!sel);
+  g.classList.toggle("alt",!isSrc&&!sel&&opts.has(id));
+  if(isSrc)g.setAttribute("aria-pressed",sel?"true":"false");
+ }
+ for(const g of svg.querySelectorAll(".ew")){
+  const k=g.dataset.e,a=k.split(">")[0],isOn=on.has(k);
+  g.classList.toggle("on",isOn);
+  g.classList.toggle("alt",!isOn&&(picked.has(a)||used.has(a)));
+ }
+}
+
+/* Checkpoints. u: p people (bars and %), m money, i impressions, n messages. of: earlier checkpoints a % can be
+   taken from, the first one counted the same way wins. s: how a % names it. nt: not recorded anywhere yet. */
+const MD={
+ lsp:{l:"Spent on link-click ads",d:"the Live Web goal only",u:"m"},
+ imp:{l:"Impressions",d:"as the platform reports them",u:"i"},
+ ck:{l:"Link clicks",d:"as the platform reports them",u:"p",of:["imp"]},
+ vi:{l:"Web visitors",d:"one browser on her page",u:"p"},
+ ch:{l:"Web chatters",d:"wrote to her at least once",u:"p",of:["vi"],s:"chatters"},
+ re:{l:"Returners",d:"wrote on two or more days",u:"p",of:["ch"]},
+ seen:{l:"Saw the Discord invite",d:"on her page",u:"p",of:["ch"],s:"who saw it"},
+ tap:{l:"Clicked the invite",d:"on her page",u:"p",of:["seen"],s:"who clicked"},
+ jo:{l:"Joined Discord",d:"Discord sign-in from her page",u:"p",of:["tap","vi"],s:"joiners"},
+ code:{l:"Joined by this invite",d:"counted by invite link",u:"p",s:"joiners"},
+ dinv:{l:"Got her Discord invite",d:"on her 7th reply, or when asked",u:"p",of:["st"],nt:1,s:"who got it"},
+ dm1:{l:"Sent her a first DM",d:"answered her welcome DM",u:"p",of:["jo","code"],s:"first DMs"},
+ chat:{l:"Chatted",d:"3 or more DMs to her",u:"p",of:["dm1"]},
+ back:{l:"Returned another day",d:"a message on a later day",u:"p",of:["jo","code"]},
+ d7:{l:"Back on day 7 or later",d:"of those who joined 7+ days ago",u:"p",of:["jo","code"]},
+ hubt:{l:"Tapped her hub",d:"on her page",u:"p",of:["ch"],s:"hub taps"},
+ gg:{l:"Started Google sign-in",d:"on her hub",u:"p",of:["hubt"]},
+ dc:{l:"Started Discord sign-in",d:"on her hub",u:"p",of:["hubt"]},
+ sin:{l:"Signed in",d:"either way",u:"p",of:["hubt"]},
+ ts:{l:"Saw Text me",d:"on her page",u:"p",of:["ch"],s:"who saw it"},
+ tt:{l:"Tapped Text me",d:"on her page",u:"p",of:["ts"],s:"who tapped"},
+ tl:{l:"Texted her their code",d:"from the page",u:"p",of:["tt"],s:"who texted the code"},
+ t1:{l:"Sent her a first text",d:"on iMessage",u:"p",of:["tl"],s:"texters"},
+ sel:{l:"Wrote back to her day-2 selfie",d:"on iMessage",u:"p",of:["t1"]},
+ iq:{l:"Answered her personal question",d:"on iMessage",u:"p",of:["t1"]},
+ st:{l:"Replied or wrote to her",d:"answered her first DM, or wrote first",u:"p",nt:1,s:"conversations"},
+ ex:{l:"Chats exchanged",d:"messages both ways",u:"n",nt:1},
+ r1:{l:"Chat return D1",d:"wrote again the day after",u:"p",of:["st"],nt:1},
+ r7:{l:"Chat return D7",d:"wrote again 7 days on",u:"p",of:["st"],nt:1},
+ r30:{l:"Chat return D30",d:"wrote again 30 days on",u:"p",of:["st"],nt:1}
+};
+/* Spend & returns page (juniper-ads), refreshed Dec 22: its Live Web rows, link-click ads to the 2D web chat, per platform. */
+const LW={"ttad":{"w":"Dec 1–11","lsp":90.63,"imp":11238,"ck":707,"vi":545,"ch":23,"re":0,"jo":1},"igad":{"w":"Dec 1–14","lsp":52.04,"imp":2897,"ck":517,"vi":561,"ch":35,"re":2,"jo":1},"ytad":{"w":"Dec 2–21","lsp":263.13,"imp":69117,"ck":4303,"vi":3040,"ch":1869,"re":168,"jo":86}};
+const LW_AT={lsp:"link",imp:"link",ck:"link",vi:"web",ch:"web",re:"web",jo:"web>pal"};
+/* The Dec 7–10 snapshot: every visitor to the 2D web chat, whatever their link. */
+const ALL={w:"Dec 7–10",web:{ch:365},"web>pal":{seen:192,tap:34,jo:16},"web>hub":{hubt:239},hub:{sin:39}};
+function val(p,id,k){
+ const lw=LW[p.s],at=LW_AT[k];
+ if(lw&&lw[k]!=null&&(at===id||(at==="link"&&id===p.s+">web")))return{n:lw[k],set:"lw",w:lw.w};
+ const a=ALL[id];
+ if(!lw&&a&&a[k]!=null&&(id!=="hub"||p.m==="web"))return{n:a[k],set:"all",w:ALL.w}; /* ad funnels keep to their own platform */
+ return null;
+}
+const TIP="Counts every visitor to the 2D web chat at this step, from any link, not only this funnel";
+const PEND="Recorded, not pulled for this page yet";
+const UNTR="Not recorded yet";
+const num=n=>n.toLocaleString("en-US");
+const money=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=x=>{const v=x*100;return(v===0?"0":v<10?v.toFixed(1):String(Math.round(v)))+"%"};
+function stagesOf(p){
+ const s=p.s,link=p.m?s+">"+p.m:p.r?s+">"+p.r:null,S=[];
+ const items=(d,id)=>(d.c||[]).map(x=>({lit:x})).concat((d.m||[]).map(k=>({k,id})));
+ S.push({tag:"Source",t:N[s].t,sub:link?E[link].t:N[s].k,it:items(N[s],s).concat(link?items(E[link],link):[])});
+ if(p.m)S.push({tag:"First stop",t:N[p.m].t,sub:N[p.m].k,it:items(N[p.m],p.m)});
+ if(p.m&&p.r){const h=p.m+">"+p.r;S.push({tag:"Handoff",t:E[h].t,sub:N[p.m].t+" to "+N[p.r].t,it:items(E[h],h),link:1})}
+ if(p.r)S.push({tag:"End point",t:N[p.r].t,sub:N[p.r].k,it:items(N[p.r],p.r)});
+ return S;
+}
+function rowHtml(r,max,main){
+ if(r.lit){const x=r.lit;return `<li class="cvr"><span class="cvr-l">${esc(cap(x.l))}</span><b class="cvr-v">${esc(x.v)}</b><span class="cvr-d">${esc(x.w)}</span></li>`}
+ const d=r.d,v=r.v;
+ const right=v?(r.pct?`<span class="cvr-p">${esc(r.pct)}</span>`:""):`<span class="cvr-p"><span class="tag" title="${d.nt?UNTR:PEND}">${d.nt?"Not tracked yet":"Not pulled yet"}</span></span>`;
+ const bar=v&&d.u==="p"&&v.set===main?`<svg class="cvr-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="bt" width="100" height="4"/><rect class="bf" width="${v.n?Math.max(1,v.n/max*100).toFixed(1):0}" height="4"/></svg>`:"";
+ return `<li class="cvr"><span class="cvr-l">${esc(d.l)}</span><b class="cvr-v${v?"":" pend"}">${v?(d.u==="m"?money(v.n):num(v.n)):"—"}</b><span class="cvr-d">${esc(d.d)}${v?", "+esc(v.w):""}${v&&v.set==="all"?`<span class="tag warn" title="${TIP}">All sources</span>`:""}</span>${right}${bar}</li>`;
+}
+function convBlock(p){
+ const S=stagesOf(p),got={};let main=null;
+ for(const st of S)for(const r of st.it){
+  if(!r.k)continue;
+  r.d=MD[r.k];r.v=val(p,r.id,r.k);if(!r.v)continue;
+  for(const q of r.d.of||[]){const pv=got[q];if(pv&&pv.set===r.v.set){if(pv.n>=10)r.pct=pct(r.v.n/pv.n)+" of "+(MD[q].s||MD[q].l.toLowerCase());break}}
+  got[r.k]=r.v;if(!main&&r.d.u==="p")main=r.v.set;
+ }
+ const max=Math.max(1,...S.flatMap(st=>st.it).filter(r=>r.v&&r.d.u==="p"&&r.v.set===main).map(r=>r.v.n));
+ return `<div class="cvs">${S.map(st=>{const rows=st.it.map(r=>rowHtml(r,max,main)).join("");
+  return `<section class="cv"><div class="cv-h"><span class="tag${st.link?"":" accent"}">${esc(st.tag)}</span><h3>${esc(st.t)}</h3></div><p class="cv-s">${esc(st.sub)}</p>${rows?`<ul class="cv-rows">${rows}</ul>`:`<p class="cv-none">Nothing is counted at this step.</p>`}</section>`}).join("")}</div>`;
+}
+const opt=(v,on,label)=>`<option value="${v}"${on?" selected":""}>${esc(label)}</option>`;
+function funnelCard(p){
+ const s=p.s,first=p.m||p.r,then=p.m?out(p.m):[];
+ const crumb=[p.s,p.m,p.r].filter(Boolean).map(id=>`<span>${esc(N[id].t)}</span>`).join('<span class="sep" aria-hidden="true">→</span>');
+ const goSel=`<label class="frow"><span class="flabel">Goes to</span><select class="psel" data-s="${s}" data-f="go" data-key="${s}:go">${out(s).map(id=>opt(id,first===id,COL[id]===3?"Straight to "+N[id].t:N[id].t)).join("")}${opt("",!first,"Stop here")}</select></label>`;
+ let thenSel="";
+ if(p.m)thenSel=then.length
+  ?`<label class="frow"><span class="flabel">Then</span><select class="psel" data-s="${s}" data-f="then" data-key="${s}:then">${then.map(id=>opt(id,p.r===id,N[id].t)).join("")}${opt("",!p.r,"Stop here")}</select></label>`
+  :`<div class="frow"><span class="flabel">Then</span><span class="endnote">Ends here. Nothing after this step is tracked.</span></div>`;
+ return `<article class="card" data-card="${s}">
+ <div class="card-head"><span class="sw p-${PLAT[s]}"></span><h2 class="crumbs">${crumb}</h2><div class="card-right"><button type="button" class="btn small" data-rm="${s}" aria-label="Remove ${esc(N[s].t)}">Remove</button></div></div>
+ <div class="pathctl">${goSel}${thenSel}</div>
+ <div><p class="pane-title">Conversion, in order</p><p class="cv-note">A percentage is taken from the earlier checkpoint it names. Bars compare people counted the same way within this funnel.</p>${convBlock(p)}</div>
+</article>`;
+}
+const EMPTY=`<div class="card"><div class="empty"><h3>No funnels picked</h3><p>Click a source on the map to add its funnel here.</p></div></div>`;
+
+function draw(){
+ const a=document.activeElement,key=a&&a.dataset?a.dataset.key:null;
+ drawMap();
+ $("cards").innerHTML=P.length?P.map(funnelCard).join(""):EMPTY;
+ $("count").textContent=P.length?`${P.length} picked, newest at the bottom`:"None picked";
+ if(key){const el=document.querySelector(`[data-key="${key}"]`);if(el)el.focus()}
+}
+
+svg.addEventListener("click",ev=>{const g=ev.target.closest(".nd.src");if(g)toggle(g.dataset.n)});
+svg.addEventListener("keydown",ev=>{const g=ev.target.closest(".nd.src");if(g&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();toggle(g.dataset.n)}});
+$("cards").addEventListener("click",ev=>{const b=ev.target.closest("[data-rm]");if(b)toggle(b.dataset.rm)});
+$("cards").addEventListener("change",ev=>{
+ const el=ev.target.closest("select[data-s]");if(!el)return;
+ const p=P.find(q=>q.s===el.dataset.s);if(!p)return;
+ const v=el.value;
+ if(el.dataset.f==="go"){
+  if(!v){p.m=null;p.r=null}
+  else if(COL[v]===2){p.m=v;const o=out(v);if(!o.includes(p.r))p.r=o[0]||null}
+  else{p.m=null;p.r=v}
+ }else p.r=v||null;
+ go();
+});
+$("cards").addEventListener("toggle",ev=>{const d=ev.target;if(!d.matches||!d.matches("details[data-s]"))return;const p=P.find(q=>q.s===d.dataset.s);if(p)p.open=d.open},true);
+addEventListener("hashchange",()=>{if(location.hash.slice(1)===enc())return;fromHash();draw()});
+fromHash();draw();
+}
+</script>
+</body>
+</html>
